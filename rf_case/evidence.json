@@ -1,0 +1,112 @@
+{
+  "data_type": "synthetic",
+  "seed": 42,
+  "n": 81,
+  "L_m": 10.0,
+  "truth": {
+    "v_m_per_d": 0.5,
+    "D_m2_per_d": 0.35
+  },
+  "metrics": {
+    "velocity": {
+      "value": 0.5008805481868865,
+      "unit": "m/d"
+    },
+    "dispersion": {
+      "value": 0.34970430001763214,
+      "unit": "m2/d"
+    },
+    "rmse": {
+      "value": 0.006625668709245875,
+      "unit": "1"
+    },
+    "r2": {
+      "value": 0.9997079942939091,
+      "unit": "1"
+    }
+  },
+  "relative_error_pct": {
+    "v": 0.17610963737730856,
+    "D": 0.08448570924795325
+  },
+  "claims": [
+    {
+      "claim_id": "C01",
+      "metric": "velocity",
+      "value": 0.5009,
+      "unit": "m/d",
+      "status": "grounded",
+      "source_locator": "fit_metrics.csv#velocity",
+      "reference_value": 0.5008805481868865
+    },
+    {
+      "claim_id": "C02",
+      "metric": "dispersion",
+      "value": 0.3497,
+      "unit": "m2/d",
+      "status": "grounded",
+      "source_locator": "fit_metrics.csv#dispersion",
+      "reference_value": 0.34970430001763214
+    },
+    {
+      "claim_id": "C03",
+      "metric": "rmse",
+      "value": 0.0066,
+      "unit": "1",
+      "status": "grounded",
+      "source_locator": "fit_metrics.csv#rmse",
+      "reference_value": 0.006625668709245875
+    }
+  ],
+  "fault_tests": [
+    {
+      "test": "nonfinite input",
+      "before": "non-finite observation",
+      "after": "fit succeeds after explicit omission",
+      "n_after": 80,
+      "v_after": 0.5008767158080655
+    },
+    {
+      "test": "wrong reported value",
+      "before": {
+        "claim_id": "F02",
+        "metric": "velocity",
+        "value": 0.6009,
+        "unit": "m/d",
+        "status": "contradicted_in_grounding",
+        "source_locator": "fit_metrics.csv#velocity",
+        "reference_value": 0.5008805481868865
+      },
+      "after": {
+        "claim_id": "F02-fixed",
+        "metric": "velocity",
+        "value": 0.5009,
+        "unit": "m/d",
+        "status": "grounded",
+        "source_locator": "fit_metrics.csv#velocity",
+        "reference_value": 0.5008805481868865
+      }
+    },
+    {
+      "test": "missing metric",
+      "before": {
+        "claim_id": "F03",
+        "metric": "porosity",
+        "value": 0.4,
+        "unit": "1",
+        "status": "unverified",
+        "source_locator": null,
+        "reference_value": null
+      }
+    }
+  ],
+  "files": {
+    "btc_input.csv": "b92b96e07682f7b1b726746f19a6980fbfd4af724d6789ad101e76c5297ba366",
+    "fit_metrics.csv": "172c321780f37bc620d217dff31159e58d6d90b486f6944aba2c177d2a59f080",
+    "fit_curve.csv": "b4408110aec6811f042220ded1d42a72838f7ec3ceb2c88ccef9ce93b31869b7",
+    "btc_fit.png": "39ecda98654a2d979bd7ae1e4922c66e8f836ea5ba4274bcf2fcc86acff69dba",
+    "run_case.py": "41753323aff740f696045191dba562d6adc85cffe2d05327783583fabdea605d"
+  },
+  "llm_calls": 0,
+  "elapsed_seconds": 0.1811992380000902
+}

@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denario · 自动科研</title>
+<style>
+  /* ==========================================================================
+     设计基调：亮色、留白充足、低饱和。目标是"安静的工具"，不是"炫酷的仪表盘"。
+     上一版是深色 + 满屏等宽字，读起来累，所以这一版反过来做：
+       - 白底、卡片有极浅的边框和阴影，内容区最大宽度限制在 1100px 便于阅读
+       - 正文用系统无衬线，等宽字**只**用在真正该等宽的地方（日志、代码、路径）
+       - 主色取偏青的低饱和蓝绿，避免默认蓝的塑料感
+     另外全部色值都保证对比度足够（正文对白底 ≥ 7:1）。
+     ========================================================================== */
+  :root{
+    --bg:#f7f8fa;
+    --surface:#ffffff;
+    --surface-2:#f2f4f7;
+    --line:#e3e6ec;
+    --line-strong:#cfd4dd;
+    --ink:#1a1d24;
+    --ink-2:#4a5060;
+    --ink-3:#7c8698;
+    --brand:#0f766e;
+    --brand-soft:#e6f4f1;
+    --brand-ink:#0b5a54;
+    --ok:#15803d;   --ok-soft:#eaf7ee;
+    --warn:#b45309; --warn-soft:#fdf5e6;
+    --bad:#b91c1c;  --bad-soft:#fdeeee;
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    --shadow-lg:0 4px 12px rgba(16,24,40,.06), 0 12px 28px rgba(16,24,40,.07);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",
+         "Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);
+    padding:8px 15px;transition:background .12s,border-color .12s,box-shadow .12s}
+  button:hover{background:var(--surface-2);border-color:var(--ink-3)}
+  button:active{transform:translateY(.5px)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:500}
+  button.primary:hover{background:var(--brand-ink);border-color:var(--brand-ink)}
+  button.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+  button.ghost:hover{background:var(--surface-2);border-color:transparent}
+  button.danger{color:var(--bad);border-color:#e8c4c4}
+  button.danger:hover{background:var(--bad-soft);border-color:var(--bad)}
+  button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  button.sm{padding:5px 11px;font-size:13.5px}
+  input,textarea,select{font:inherit;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+    padding:9px 11px;width:100%;transition:border-color .12s,box-shadow .12s}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);
+    box-shadow:0 0 0 3px var(--brand-soft)}
+  textarea{resize:vertical;line-height:1.6}
+  code,kbd{font-family:var(--mono);font-size:.88em;background:var(--surface-2);
+    padding:1.5px 5px;border-radius:5px;color:var(--ink-2)}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- 布局 ---------- */
+  .app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+
+  /* ---------- 侧栏 ---------- */
+  .side{background:var(--surface);border-right:1px solid var(--line);
+        display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+  .brand{padding:20px 20px 16px;border-bottom:1px solid var(--line)}
+  .brand .mark{display:flex;align-items:center;gap:9px}
+  .brand .dot{width:22px;height:22px;border-radius:7px;background:var(--brand);
+    display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+  .brand h1{font-size:15.5px}
+  .brand p{margin:5px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .side-head{padding:14px 20px 6px;font-size:11.5px;font-weight:600;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .projlist{flex:1;overflow-y:auto;padding:0 10px 10px}
+  .proj{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:var(--radius-sm);
+    border:1px solid transparent;background:transparent;margin-bottom:2px;cursor:pointer}
+  .proj:hover{background:var(--surface-2)}
+  .proj.active{background:var(--brand-soft);border-color:#bfe0da}
+  .proj .nm{display:flex;align-items:center;gap:7px;font-weight:500;font-size:14px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .proj .meta{font-size:12px;color:var(--ink-3);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side-foot{padding:12px;border-top:1px solid var(--line)}
+  .dot-s{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ink-3)}
+  .dot-s.running{background:#0d9488;animation:pulse 1.5s ease-in-out infinite}
+  .dot-s.done{background:var(--ok)}
+  .dot-s.failed,.dot-s.aborted,.dot-s.stopped{background:var(--bad)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .empty-side{padding:10px 12px;font-size:13px;color:var(--ink-3)}
+
+  /* ---------- 主区 ---------- */
+  .main{overflow-x:hidden}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 32px 96px}
+  .page-head{margin-bottom:26px}
+  .page-head h2{font-size:24px}
+  .page-head p{margin:6px 0 0;color:var(--ink-3);font-size:14px}
+  .blank{text-align:center;padding:18vh 20px;color:var(--ink-3)}
+  .blank .big{font-size:15px;color:var(--ink-2);margin-bottom:6px}
+
+  .card{background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+  .card-head{display:flex;align-items:center;gap:11px;padding:17px 22px;
+    border-bottom:1px solid var(--line)}
+  .card-head .num{width:24px;height:24px;border-radius:50%;background:var(--brand-soft);
+    color:var(--brand-ink);display:grid;place-items:center;font-size:12.5px;
+    font-weight:600;flex:none}
+  .card-head h3{font-size:15.5px}
+  .card-head .hint{margin-left:auto;font-size:12.5px;color:var(--ink-3)}
+  .card-body{padding:20px 22px}
+  .card-body > *:first-child{margin-top:0}
+  .card-body > *:last-child{margin-bottom:0}
+
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field > label{display:block;font-size:13px;font-weight:500;
+    color:var(--ink-2);margin-bottom:6px}
+  .field .help{font-size:12.5px;color:var(--ink-3);margin-top:5px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){.grid-3{grid-template-columns:1fr}}
+
+  /* 拖拽区 */
+  .drop{border:1.5px dashed var(--line-strong);border-radius:var(--radius);
+    padding:30px 20px;text-align:center;cursor:pointer;background:var(--surface-2);
+    transition:border-color .15s,background .15s}
+  .drop:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .drop.over{border-color:var(--brand);background:var(--brand-soft);
+    box-shadow:inset 0 0 0 2px rgba(15,118,110,.10)}
+  .drop .t{font-weight:500;font-size:14px}
+  .drop .s{font-size:12.5px;color:var(--ink-3);margin-top:4px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12.5px;
+    color:var(--ink-2)}
+  .chip b{font-weight:500;color:var(--ink)}
+  .chip .m{color:var(--ink-3);font-family:var(--mono);font-size:11.5px}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);
+    vertical-align:top}
+  th{font-weight:500;font-size:12px;letter-spacing:.03em;text-transform:uppercase;
+    color:var(--ink-3);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--surface-2)}
+  .cols{font-size:12.5px;color:var(--ink-2);line-height:1.9}
+  .cols code{font-size:11.5px}
+  .cols .u{color:var(--ink-3)}
+
+  /* 运行控制 */
+  .stages{display:flex;flex-wrap:wrap;gap:8px}
+  .stage{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm);padding:7px 13px;cursor:pointer;font-size:13.5px;
+    background:var(--surface);transition:border-color .12s,background .12s}
+  .stage:hover{border-color:var(--ink-3)}
+  .stage input{width:auto;margin:0;accent-color:var(--brand)}
+  .stage.on{border-color:var(--brand);background:var(--brand-soft)}
+  .stage .en{color:var(--ink-3);font-size:11.5px;font-family:var(--mono)}
+
+  .status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-2);
+    border:1px solid var(--line);font-size:13.5px}
+  .status-line .k{color:var(--ink-3)}
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;
+    padding:3px 11px;font-size:12.5px;font-weight:500;border:1px solid transparent}
+  .badge.gray{background:var(--surface-2);border-color:var(--line);color:var(--ink-2)}
+  .badge.blue{background:var(--brand-soft);border-color:#bfe0da;color:var(--brand-ink)}
+  .badge.green{background:var(--ok-soft);border-color:#bfe3c8;color:var(--ok)}
+  .badge.red{background:var(--bad-soft);border-color:#eec6c6;color:var(--bad)}
+  .badge.amber{background:var(--warn-soft);border-color:#edd9b0;color:var(--warn)}
+
+  /* 日志：这里才用等宽字 */
+  .log{background:#1c2027;border-radius:var(--radius-sm);padding:14px 16px;
+    max-height:400px;overflow:auto;font:12.5px/1.62 var(--mono);
+    color:#d5dae3;white-space:pre-wrap;word-break:break-word;
+    border:1px solid #2b3038}
+  .log .l{display:block}
+  .log .l.hdr{color:#5eead4}
+  .log .l.ok{color:#86efac}
+  .log .l.err{color:#fca5a5}
+  .log .l.warn{color:#fcd34d}
+  .log .l.dim{color:#8b94a3}
+  .log-empty{color:var(--ink-3);font-size:13px}
+
+  /* 产物 */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);
+    margin:-20px -22px 20px;padding:0 14px}
+  .tabs button{border:none;background:none;border-bottom:2px solid transparent;
+    border-radius:0;padding:12px 13px;color:var(--ink-3);font-size:13.5px}
+  .tabs button:hover{background:transparent;color:var(--ink);border-color:transparent;
+    border-bottom-color:var(--line-strong)}
+  .tabs button.on{color:var(--brand-ink);border-bottom-color:var(--brand);font-weight:500}
+  .tabs .count{font-size:11.5px;color:var(--ink-3);margin-left:4px}
+
+  .plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .plot{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+    overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .15s,transform .15s}
+  .plot:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+  .plot img{width:100%;display:block;background:#fff;border-bottom:1px solid var(--line);
+    aspect-ratio:4/3;object-fit:contain}
+  .plot p{margin:0;padding:9px 12px;font-size:12px;color:var(--ink-2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+
+  .doc-row{display:flex;align-items:center;gap:12px;padding:12px 0;
+    border-bottom:1px solid var(--line)}
+  .doc-row:last-child{border-bottom:none}
+  .doc-row .ic{width:32px;height:32px;border-radius:var(--radius-sm);flex:none;
+    display:grid;place-items:center;background:var(--surface-2);font-size:11px;
+    font-weight:600;color:var(--ink-3)}
+  .doc-row .t{flex:1;min-width:0}
+  .doc-row .t b{font-weight:500;font-size:14px}
+  .doc-row .t .m{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+
+  .score-box{display:flex;align-items:baseline;gap:12px;padding:16px 18px;
+    border-radius:var(--radius-sm);background:var(--surface-2);
+    border:1px solid var(--line);margin-top:6px}
+  .score-box .n{font-size:32px;font-weight:600;line-height:1}
+  .score-box .d{color:var(--ink-3);font-size:14px}
+  .meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:12px}
+  .meter > i{display:block;height:100%;background:var(--brand);width:0;
+    transition:width .5s ease}
+
+  .note{display:flex;gap:10px;padding:12px 14px;border-radius:var(--radius-sm);
+    font-size:13px;line-height:1.6;margin-top:14px}
+  .note .ic{flex:none;font-weight:700}
+  .note.info{background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+  .note.warn{background:var(--warn-soft);border:1px solid #edd9b0;color:#7c4a09}
+  .note.ok{background:var(--ok-soft);border:1px solid #bfe3c8;color:#14532d}
+  .note.bad{background:var(--bad-soft);border:1px solid #eec6c6;color:#7f1d1d}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px}
+  .kv dt{color:var(--ink-3)}
+  .kv dd{margin:0}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);
+    background:var(--ink);color:#fff;border-radius:var(--radius-sm);padding:11px 18px;
+    font-size:13.5px;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;max-width:min(560px,90vw);z-index:99}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.ok{background:#14532d}
+  .toast.bad{background:#7f1d1d}
+
+  .spin{width:13px;height:13px;border:2px solid var(--line-strong);
+    border-top-color:var(--brand);border-radius:50%;display:inline-block;
+    animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark"><span class="dot">D</span><h1>Denario</h1></div>
+      <p>自动科研流水线 · 本地运行</p>
+    </div>
+    <div class="side-head">项目</div>
+    <div class="projlist" id="projlist"></div>
+    <div class="side-foot">
+      <button class="primary" style="width:100%" onclick="newProject()">新建项目</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="wrap" id="main">
+      <div class="blank">
+        <div class="big">还没有选择项目</div>
+        <div>点左下角"新建项目"开始</div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+
+/** 极简 DOM 构造器。attr 里 class/text/html/on* 有特殊含义。 */
+function el(tag, attr = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    n.append(c.nodeType ? c : String(c));
+  }
+  return n;
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtBytes = b => b == null ? "" :
+  b < 1024 ? b + " B" :
+  b < 1048576 ? (b / 1024).toFixed(1) + " KB" :
+  (b / 1048576).toFixed(2) + " MB";
+const fmtDur = s => {
+  s = Math.round(s || 0);
+  const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0;
+  return h ? `${h} 小时 ${m} 分` : m ? `${m} 分 ${s % 60} 秒` : `${s} 秒`;
+};
+
+const STATE = {
+  projects: [], current: null, artifacts: null,
+  offset: 0, poll: null, tab: "plots",
+  journals: [], inputDirty: false,
+};
+
+/* ---------------------------------------------------------------- 基础 */
+function toast(msg, kind = "") {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast show " + kind;
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = "toast " + kind; }, 4500);
+}
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let d = "";
+    try { d = (await r.json()).detail || ""; } catch (e) { d = await r.text(); }
+    throw new Error(d || `HTTP ${r.status}`);
+  }
+  const ct = r.headers.get("content-type") || "";
+  return ct.includes("json") ? r.json() : r.text();
+}
+
+/* ---------------------------------------------------------------- 侧栏 */
+async function refreshProjects() {
+  const d = await api("/api/projects");
+  STATE.projects = d.projects || [];
+  const box = $("#projlist");
+  box.replaceChildren();
+
+  if (!STATE.projects.length) {
+    box.append(el("div", { class: "empty-side", text: "还没有项目" }));
+    return;
+  }
+  for (const p of STATE.projects) {
+    const st = p.job ? p.job.status : "";
+    const label = { done: "已完成", failed: "失败", aborted: "分析未完成",
+                    stopped: "已停止", running: "运行中" }[st] || "";
+    const bits = [];
+    if (st === "running") bits.push(`${label} · ${fmtDur(p.job.elapsed)}`);
+    else if (label) bits.push(label);
+    if (p.n_plots) bits.push(`${p.n_plots} 张图`);
+    if (p.n_paper_versions) bits.push(`${p.n_paper_versions} 版论文`);
+
+    box.append(el("button", {
+      class: "proj" + (p.name === STATE.current ? " active" : ""),
+      onclick: () => openProject(p.name),
+    },
+      el("div", { class: "nm" },
+        st ? el("i", { class: "dot-s " + st }) : null,
+        el("span", { text: p.name })),
+      el("div", { class: "meta", text: bits.join(" · ") || "待配置" })));
+  }
+}
+
+async function newProject() {
+  const name = prompt("项目名（中文、英文、数字、下划线、短横线）：");
+  if (!name) return;
+  const f = new FormData();
+  f.append("name", name);
+  try {
+    await api("/api/projects", { method: "POST", body: f });
+    toast("项目已创建", "ok");
+    await refreshProjects();
+    await openProject(name);
+  } catch (e) {
+    toast("创建失败：" + e.message, "bad");
+  }
+}
+
+/* ---------------------------------------------------------------- 生命周期 */
+async function openProject(name) {
+  STATE.current = name;
+  STATE.offset = 0;
+  STATE.tab = "plots";
+  STATE.inputDirty = false;
+  await refreshProjects();
+  await render();
+  startPolling();
+}
+
+function stopPolling() {
+  if (STATE.poll) { clearInterval(STATE.poll); STATE.poll = null; }
+}
+
+function startPolling() {
+  stopPolling();
+  STATE.poll = setInterval(async () => {
+    if (!STATE.current) return;
+    try {
+      const d = await api(
+        `/api/projects/${encodeURIComponent(STATE.current)}/status?offset=${STATE.offset}`);
+      STATE.offset = d.offset;
+      STATE.artifacts = d.artifacts;
+      if (d.log) appendLog(d.log);
+      updateRunBar(d.job);
+      const running = d.job && d.job.status === "running";
+      if (!running) { stopPolling(); await refreshProjects(); }
+      await renderArtifacts();
+    } catch (e) { /* 轮询失败静默重试，避免刷屏 */ }
+  }, 2500);
+}
+
+/* ---------------------------------------------------------------- 日志 */
+function appendLog(text) {
+  const box = $("#log");
+  if (!box) return;
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 48;
+
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    let cls = "l";
+    if (/^=+$/.test(line) || /^(Denario|denario)\s*::/.test(line)) cls += " hdr";
+    else if (/^>>>|\[OK|完成|成功/.test(line)) cls += " ok";
+    else if (/(Traceback|Error|错误|失败|✗)/i.test(line)) cls += " err";
+    else if (/(⚠|警告|\[audit\]|不阻断)/.test(line)) cls += " warn";
+    else if (/^\s*\[LLM/.test(line)) cls += " dim";
+    box.append(el("span", { class: cls, text: line + "\n" }));
+  }
+  while (box.childElementCount > 4000) box.firstChild.remove();
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+function updateRunBar(job) {
+  const bar = $("#runbar");
+  if (!bar) return;
+
+  if (!job) {
+    bar.replaceChildren(el("span", { class: "badge gray", text: "尚未运行" }));
+    return;
+  }
+  const meta = {
+    running: ["blue", "运行中"], done: ["green", "已完成"],
+    failed: ["red", "失败"], stopped: ["gray", "已停止"],
+    aborted: ["amber", "分析未完成"],
+  }[job.status] || ["gray", job.status];
+
+  bar.replaceChildren(
+    el("span", { class: `badge ${meta[0]}` },
+      job.status === "running" ? el("span", { class: "spin" }) : null,
+      meta[1]),
+    job.status === "running" ? el("span", { class: "k", text: `已运行 ${fmtDur(job.elapsed)}` }) : null,
+    job.status !== "running" && job.elapsed ? el("span", { class: "k", text: `用时 ${fmtDur(job.elapsed)}` }) : null,
+    job.pid ? el("span", { class: "k", text: `PID ${job.pid}` }) : null,
+    job.message ? el("span", { class: "k", text: job.message }) : null);
+
+  const rb = $("#runbtn"), sb = $("#stopbtn");
+  if (rb) rb.disabled = job.status === "running";
+  if (sb) sb.disabled = job.status !== "running";
+}
+
+/* ---------------------------------------------------------------- 主界面 */
+async function render() {
+  const name = STATE.current;
+  const main = $("#main");
+  main.replaceChildren();
+
+  main.append(el("div", { class: "page-head" },
+    el("h2", { text: name }),
+    el("p", { text: "放数据 → 确认数据说明 → 运行。整轮约 40–70 分钟，可以关掉页面。" })));
+
+  /* ===== 1. 数据与问题 ===== */
+  const c1 = el("section", { class: "card" });
+  c1.append(el("div", { class: "card-head" },
+    el("span", { class: "num", text: "1" }),
+    el("h3", { text: "数据与问题" })));
+
+  const b1 = el("div", { class: "card-body" });
+
+  const qField = el("div", { class: "field" });
+  qField.append(
+    el("label", { text: "研究问题 —— 你想让系统回答什么？" }),
+    el("textarea", {
+      id: "q", rows: "3",
+      placeholder: "例：这两条记录的阻尼率是否存在显著差异？请给出带不确定度的估计，并检验两个记录是否来自同一物理过程。",
+    }),
+    el("div", { class: "help", text: "写得越具体，后面的分析越有方向。" }));
+  b1.append(qField);
+
+  const drop = el("div", {
+    class: "drop", id: "drop",
+    onclick: () => $("#finp").click(),
+  },
+    el("div", { class: "t", text: "把数据文件拖到这里，或点击选择" }),
+    el("div", { class: "s", text: "支持 CSV / TSV / JSON / NPY / TXT 等，单个文件上限 200 MB，一次最多 40 个" }));
+
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", async e => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    await upload(e.dataTransfer.files);
+  });
+
+  const finp = el("input", { type: "file", multiple: true, id: "finp", class: "hide" });
+  finp.addEventListener("change", async () => { await upload(finp.files); finp.value = ""; });
+
+  b1.append(drop, finp, el("div", { class: "chips", id: "filechips" }));
+  c1.append(b1);
+  main.append(c1);
+
+  /* ===== 2. 数据说明 ===== */
+  const c2 = el("section", { class: "card" });
+  c2.append(el("div", { class: "card-head" },
+    el("span", { class: "num", text: "2" }),
+    el("h3", { text: "数据说明" }),
+    el("span", { class: "hint", text: "这份说明就是喂给流水线的输入" })));
+
+  const b2 = el("div", { class: "card-body" });
+  b2.append(el("div", { id: "inspect_box", class: "note info" },
+    el("span", { class: "ic", text: "…" }),
+    el("span", { text: "正在读取数据文件…" })));
+  b2.append(el("div", { style: "margin-top:14px" },
+    el("button", { class: "sm", onclick: () => doInspect(true) },
+      "从文件重新生成说明")));
+
+  const ta = el("textarea", {
+    id: "inputmd", rows: "16",
+    style: "margin-top:14px;font-family:var(--mono);font-size:12.5px",
+    placeholder: "点上面的按钮，会读取你上传的文件并自动生成说明。",
+  });
+  ta.addEventListener("input", () => { STATE.inputDirty = true; });
+  b2.append(ta);
+
+  b2.append(el("div", { style: "display:flex;align-items:center;gap:12px;margin-top:14px" },
+    el("button", { class: "primary", onclick: saveInput }, "保存说明"),
+    el("span", { id: "inputhint", class: "help", style: "margin:0" })));
+  c2.append(b2);
+  main.append(c2);
+
+  /* ===== 3. 运行 ===== */
+  const c3 = el("section", { class: "card" });
+  c3.append(el("div", { class: "card-head" },
+    el("span", { class: "num", text: "3" }),
+    el("h3", { text: "运行" })));
+
+  const b3 = el("div", { class: "card-body" });
+  b3.append(el("div", { class: "field" },
+    el("label", { text: "要跑哪些阶段" })));
+
+  const STAGES = [["idea", "想法", "idea"], ["literature", "文献核查", "literature"],
+                  ["methods", "方法", "methods"], ["analysis", "分析", "analysis"],
+                  ["paper", "写论文", "paper"], ["review", "评审", "review"]];
+  const DEFAULT_ON = new Set(["methods", "analysis", "paper", "review"]);
+  // 这些阶段需要先有 idea.md。若项目里还没有、又没勾 idea，就必须勾上，
+  // 否则后端会直接拒绝（实跑踩过：methods 报"找不到 idea.md"）。
+  const NEEDS_IDEA = new Set(["methods", "analysis", "paper"]);
+  const box = STATE.prereq || { has_idea: false, has_input_md: false };
+
+  const sbox = el("div", { class: "stages" });
+  const boxes = {};
+  for (const [key, label, en] of STAGES) {
+    const cb = el("input", { type: "checkbox", value: key });
+    const forced = NEEDS_IDEA.has(key) && !box.has_idea;
+    cb.checked = forced || DEFAULT_ON.has(key);
+    const lab = el("label", { class: "stage" + (cb.checked ? " on" : "") },
+      cb, el("span", { text: label }), el("span", { class: "en", text: en }));
+    cb.addEventListener("change", () => {
+      lab.classList.toggle("on", cb.checked);
+      // 取消勾选 idea 时，依赖它的阶段如果还没有 idea.md 就不能再选
+      syncIdeaDependency();
+    });
+    boxes[key] = { cb, lab, forced };
+    sbox.append(lab);
+  }
+
+  /** idea.md 不存在时，把依赖它的阶段锁在"必勾且不可取消"状态。 */
+  function syncIdeaDependency() {
+    const hasIdea = (STATE.prereq && STATE.prereq.has_idea) || boxes.idea.cb.checked;
+    for (const key of NEEDS_IDEA) {
+      const b = boxes[key];
+      if (hasIdea) {
+        b.cb.disabled = false;
+        b.lab.title = "";
+        if (b.forced) { b.cb.checked = false; b.forced = false; }
+      } else {
+        b.cb.checked = true;
+        b.cb.disabled = true;
+        b.forced = true;
+        b.lab.title = "需要先有「想法」——勾上 idea 阶段，或这个项目里已经生成过 idea.md";
+      }
+      b.lab.classList.toggle("on", b.cb.checked);
+      b.lab.style.opacity = b.cb.disabled ? ".75" : "";
+    }
+    const note = $("#depnote");
+    if (note) {
+      note.classList.toggle("hide", hasIdea);
+    }
+  }
+  setTimeout(syncIdeaDependency, 0);
+  // 状态是稍后才取到的，所以这里挂到全局，取到状态后再同步一次依赖锁定
+  STATE._syncIdeaDependency = syncIdeaDependency;
+  b3.append(sbox);
+  b3.append(el("div", { class: "note info hide", id: "depnote", style: "margin-top:12px" },
+    el("span", { class: "ic", text: "i" }),
+    el("span", { text: "这个项目还没有 idea.md，所以「方法 / 分析 / 写论文」已经自动勾上并锁定——"
+      + "它们必须先由「想法」阶段产出研究设想。若不需要新设想，可先单独跑一次「想法」阶段。" })));
+  b3.append(el("div", { class: "help", style: "margin-top:8px",
+    text: "文献核查只做新颖性判断、不影响后续；分析是核心，建议总是勾上。" }));
+
+  const g = el("div", { class: "grid-3", style: "margin-top:18px" });
+  const jsel = el("select", { id: "journal" });
+  for (const j of STATE.journals) {
+    jsel.append(el("option", { value: j.value, text: j.label }));
+  }
+  jsel.value = "JH";
+  g.append(
+    el("div", { class: "field" },
+      el("label", { text: "目标期刊" }), jsel,
+      el("div", { class: "help", id: "journalhelp" })),
+    el("div", { class: "field" },
+      el("label", { text: "分析最大步数" }),
+      el("input", { type: "number", id: "nsteps", value: "6", min: "1", max: "20" }),
+      el("div", { class: "help", text: "论文默认 6" })),
+    el("div", { class: "field" },
+      el("label", { text: "评审哪一版" }),
+      el("input", { type: "number", id: "rver", value: "4", min: "1", max: "4" }),
+      el("div", { class: "help", text: "论文产出 4 版" })));
+  b3.append(g);
+
+  const updateJournalHelp = () => {
+    const j = STATE.journals.find(x => x.value === jsel.value);
+    const h = $("#journalhelp");
+    if (!j || !h) return;
+
+    if (j.using_official_template) {
+      h.replaceChildren("官方版式（", el("code", { text: j.document_class }), "）");
+      return;
+    }
+    // 如实说明这不是出版社最终版式，并列出该放哪个文件才能切换
+    const kids = [
+      "通用排版 ", el("code", { text: j.document_class }),
+      "，非出版社最终版式。把 ",
+    ];
+    const missing = j.files_missing || [];
+    missing.forEach((f, i) => {
+      if (i) kids.push("、");
+      kids.push(el("code", { text: f }));
+    });
+    kids.push(" 放进 denario/resources/LaTeX/ 即可切换到官方模板。");
+    h.replaceChildren(...kids);
+  };
+  jsel.addEventListener("change", updateJournalHelp);
+  setTimeout(updateJournalHelp, 0);
+
+  b3.append(el("div", { style: "display:flex;align-items:center;gap:12px;margin-top:18px" },
+    el("button", { class: "primary", id: "runbtn", onclick: startRun }, "开始运行"),
+    el("button", { class: "danger", id: "stopbtn", onclick: stopRun, disabled: true }, "停止"),
+    el("span", { id: "runbar", style: "margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap" })));
+
+  b3.append(el("div", { class: "note info" },
+    el("span", { class: "ic", text: "i" }),
+    el("span", {}, "任务在后台",
+      el("b", { text: "独立进程" }),
+      "里跑，进度实时写盘——关掉这个页面也不丢，重开继续看即可。",
+      "停止会连带结束它启动的子进程。")));
+  c3.append(b3);
+  main.append(c3);
+
+  /* ===== 日志 ===== */
+  const c4 = el("section", { class: "card" });
+  c4.append(el("div", { class: "card-head" },
+    el("span", { class: "num", text: "☰" }),
+    el("h3", { text: "运行日志" })));
+  const b4 = el("div", { class: "card-body" });
+  b4.append(el("div", { class: "log", id: "log" }));
+  c4.append(b4);
+  main.append(c4);
+
+  /* ===== 产物 ===== */
+  const c5 = el("section", { class: "card" });
+  c5.append(el("div", { class: "card-head" },
+    el("span", { class: "num", text: "★" }),
+    el("h3", { text: "产物" })));
+  const b5 = el("div", { class: "card-body", id: "artbody" });
+  b5.append(el("div", { class: "log-empty", text: "还没有产物" }));
+  c5.append(b5);
+  main.append(c5);
+
+  /* ---- 载入已有状态 ---- */
+  // 先取状态：阶段依赖（有没有 idea.md）要靠它决定哪些阶段可选，
+  // 而阶段勾选框是在 render 里建的，所以这里先取、再在下面重建阶段区。
+  let st = null;
+  try {
+    st = await api(`/api/projects/${encodeURIComponent(name)}/status?offset=0`);
+    STATE.artifacts = st.artifacts;
+    STATE.prereq = st.prereq || STATE.prereq;
+    STATE.offset = st.offset;
+  } catch (e) { /* 状态取不到就按默认处理 */ }
+
+  try {
+    const cur = await api(`/api/projects/${encodeURIComponent(name)}/input`);
+    if (cur) $("#inputmd").value = cur;
+  } catch (e) { /* 没有 input.md 是正常的 */ }
+
+  await doInspect(false);
+  await refreshChips();
+
+  // 日志、运行条、产物都用上面那次取到的 st，不再重复请求一次状态
+  if (st) {
+    if (st.log) appendLog(st.log);
+    updateRunBar(st.job);
+    // 状态里带了"有没有 idea.md"，据此把依赖它的阶段锁好
+    if (typeof STATE._syncIdeaDependency === "function") STATE._syncIdeaDependency();
+    await renderArtifacts();
+    if (st.job && st.job.status === "running") startPolling();
+  }
+}
+
+/* ---------------------------------------------------------------- 文件 */
+async function refreshChips() {
+  const box = $("#filechips");
+  if (!box) return;
+  box.replaceChildren();
+  const d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/inspect`);
+  const data = (d.files || []).filter(f => f.kind === "data" && !f.error);
+  if (!data.length) {
+    box.append(el("span", { class: "help", style: "margin:0", text: "还没有数据文件" }));
+    return;
+  }
+  for (const f of data) {
+    const meta = [];
+    if (f.n_rows != null) meta.push(`${f.n_rows.toLocaleString()} 行`);
+    if (f.n_cols) meta.push(`${f.n_cols} 列`);
+    box.append(el("span", { class: "chip" },
+      el("b", { text: f.relpath }),
+      meta.length ? el("span", { class: "m", text: meta.join(" · ") }) : null));
+  }
+}
+
+async function upload(fileList) {
+  if (!fileList || !fileList.length) return;
+  const f = new FormData();
+  for (const file of fileList) f.append("files", file);
+  try {
+    const d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/files`,
+      { method: "POST", body: f });
+    const okN = (d.saved || []).length, rej = d.rejected || [];
+    toast(rej.length
+      ? `已上传 ${okN} 个；拒绝 ${rej.length} 个：` + rej.map(r => `${r.name}（${r.reason}）`).join("；")
+      : `已上传 ${okN} 个文件`, rej.length ? "" : "ok");
+    await refreshChips();
+    await doInspect(true);
+  } catch (e) {
+    toast("上传失败：" + e.message, "bad");
+  }
+}
+
+/* ---------------------------------------------------------------- 探测 */
+async function doInspect(regen) {
+  const box = $("#inspect_box");
+  if (!box) return;
+  box.className = "note info";
+  box.replaceChildren(el("span", { class: "ic", text: "…" }),
+    el("span", { text: "正在读取数据文件…" }));
+
+  let d;
+  try {
+    d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/inspect`);
+  } catch (e) {
+    box.className = "note bad";
+    box.replaceChildren(el("span", { class: "ic", text: "!" }),
+      el("span", { text: "读取失败：" + e.message }));
+    return;
+  }
+
+  const data = (d.files || []).filter(f => f.kind === "data" && !f.error);
+  const bad = (d.files || []).filter(f => f.error);
+
+  if (!data.length) {
+    box.className = "note warn";
+    box.replaceChildren(el("span", { class: "ic", text: "!" }),
+      el("span", { text: "没有读到可解析的数据文件。先在上面上传数据。" }));
+    return;
+  }
+
+  box.className = "note ok";
+
+  // 列说明用 DOM 构造，不用嵌套模板串——嵌套反引号既难读也容易出错
+  const renderCols = (cols) => {
+    if (!cols || !cols.length) {
+      return el("span", { class: "u", text: "（未解析出列）" });
+    }
+    const frag = document.createDocumentFragment();
+    cols.forEach((c, idx) => {
+      if (idx) frag.append("　");
+      frag.append(el("code", { text: c.name }));
+      if (c.guess) frag.append(el("span", { class: "u", text: " · " + c.guess }));
+    });
+    return frag;
+  };
+
+  const tbody = el("tbody");
+  for (const f of data) {
+    const size = (f.n_rows != null ? f.n_rows.toLocaleString() + " 行" : "?")
+      + (f.n_cols ? " / " + f.n_cols + " 列" : "");
+    tbody.append(el("tr", {},
+      el("td", {}, el("code", { text: f.relpath })),
+      el("td", { style: "white-space:nowrap", text: size }),
+      el("td", { class: "cols" }, renderCols(f.columns))));
+  }
+
+  const children = [
+    el("span", { class: "ic", text: "✓" }),
+    el("div", { style: "flex:1;min-width:0" },
+      el("div", { text: `读到 ${data.length} 个数据文件` }),
+      el("table", { style: "margin-top:10px" },
+        el("thead", {}, el("tr", {},
+          el("th", { text: "文件" }), el("th", { text: "规模" }), el("th", { text: "列" }))),
+        tbody)),
+  ];
+
+  if (bad.length) {
+    const frag = document.createDocumentFragment();
+    frag.append(`${bad.length} 个文件没解析成功：`);
+    bad.forEach((b, idx) => {
+      if (idx) frag.append("、");
+      frag.append(el("code", { text: b.relpath }), `（${b.error}）`);
+    });
+    children.push(el("div", { class: "note warn", style: "margin-top:12px" },
+      el("span", { class: "ic", text: "!" }),
+      el("span", {}, frag)));
+  }
+
+  box.replaceChildren(...children);
+
+  if (regen) {
+    const f = new FormData();
+    f.append("question", $("#q") ? $("#q").value : "");
+    try {
+      const r = await api(`/api/projects/${encodeURIComponent(STATE.current)}/input`,
+        { method: "POST", body: f });
+      if ($("#inputmd")) $("#inputmd").value = r.input_md;
+      STATE.inputDirty = false;
+      const h = $("#inputhint");
+      if (h) h.textContent = "已根据真实文件重新生成";
+      toast("说明已重新生成", "ok");
+    } catch (e) {
+      toast("生成说明失败：" + e.message, "bad");
+    }
+  }
+}
+
+async function saveInput() {
+  const h = $("#inputhint");
+  try {
+    const f = new FormData();
+    f.append("input_md", $("#inputmd").value);
+    const d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/input`,
+      { method: "POST", body: f });
+    STATE.inputDirty = false;
+    if (h) h.textContent = `已保存（${fmtBytes(d.bytes)}）`;
+    toast("数据说明已保存", "ok");
+  } catch (e) {
+    toast("保存失败：" + e.message, "bad");
+  }
+}
+
+/* ---------------------------------------------------------------- 运行 */
+async function startRun() {
+  const stages = [...document.querySelectorAll(".stages input:checked")].map(i => i.value);
+  if (!stages.length) { toast("至少选一个阶段", "bad"); return; }
+  if (!$("#inputmd").value.trim()) { toast("请先生成或填写数据说明", "bad"); return; }
+
+  await saveInput();
+
+  const f = new FormData();
+  f.append("stages", stages.join(","));
+  f.append("journal", $("#journal").value);
+  f.append("nsteps", $("#nsteps").value);
+  f.append("review_version", $("#rver").value);
+  f.append("add_citations", "true");
+  f.append("question", $("#q") ? $("#q").value : "");
+
+  const rb = $("#runbtn");
+  rb.disabled = true;
+  try {
+    const d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/run`,
+      { method: "POST", body: f });
+    toast(`已启动（PID ${d.pid}）`, "ok");
+    STATE.offset = 0;
+    const lb = $("#log");
+    if (lb) lb.replaceChildren();
+    await refreshProjects();
+    startPolling();
+  } catch (e) {
+    toast("启动失败：" + e.message, "bad");
+    rb.disabled = false;
+  }
+}
+
+async function stopRun() {
+  if (!confirm("停止当前任务？已经完成的阶段产物会保留。")) return;
+  try {
+    await api(`/api/projects/${encodeURIComponent(STATE.current)}/stop`, { method: "POST" });
+    toast("已请求停止", "ok");
+  } catch (e) {
+    toast("停止失败：" + e.message, "bad");
+  }
+}
+
+/* ---------------------------------------------------------------- 产物 */
+async function renderArtifacts() {
+  const body = $("#artbody");
+  if (!body || !STATE.artifacts) return;
+  const a = STATE.artifacts;
+  body.replaceChildren();
+
+  const tabs = el("div", { class: "tabs" });
+  const TABS = [
+    ["plots", "图", (a.plots || []).length],
+    ["paper", "论文", (a.papers || []).length],
+    ["texts", "报告", null],
+    ["events", "事件", null],
+  ];
+  for (const [key, label, n] of TABS) {
+    tabs.append(el("button", {
+      class: STATE.tab === key ? "on" : "",
+      onclick: () => { STATE.tab = key; renderArtifacts(); },
+    }, el("span", { text: label }),
+       n ? el("span", { class: "count", text: String(n) }) : null));
+  }
+  body.append(tabs);
+
+  const pane = el("div");
+  body.append(pane);
+
+  if (STATE.tab === "plots") {
+    if (!(a.plots || []).length) {
+      pane.append(el("div", { class: "log-empty", text: "还没有图。分析阶段完成后会出现在这里。" }));
+      return;
+    }
+    const grid = el("div", { class: "plots" });
+    for (const p of a.plots) {
+      const url = `/api/projects/${encodeURIComponent(STATE.current)}/file?path=${encodeURIComponent(p.path)}`;
+      grid.append(el("a", { class: "plot", href: url, target: "_blank", style: "display:block" },
+        el("img", { src: url, loading: "lazy", alt: p.name }),
+        el("p", { title: p.name, text: p.name })));
+    }
+    pane.append(grid);
+
+  } else if (STATE.tab === "paper") {
+    const papers = (a.papers || []).slice().reverse();
+    if (!papers.length) {
+      pane.append(el("div", { class: "log-empty", text: "还没有论文。" }));
+      return;
+    }
+    for (const p of papers) {
+      const row = el("div", { class: "doc-row" });
+      row.append(el("span", { class: "ic", text: "PDF" }));
+      row.append(el("div", { class: "t" },
+        el("b", { text: `第 ${p.version} 版` }),
+        el("div", { class: "m", text: p.pdf ? `${fmtBytes(p.pdf_bytes)} · ${p.name || ""}` : "仅 .tex" })));
+      const acts = el("div", { style: "display:flex;gap:8px" });
+      if (p.pdf) {
+        acts.append(el("a", {
+          href: `/api/projects/${encodeURIComponent(STATE.current)}/file?path=${encodeURIComponent(p.pdf)}`,
+          target: "_blank",
+        }, el("button", { class: "sm", text: "打开 PDF" })));
+      }
+      acts.append(el("a", {
+        href: `/api/projects/${encodeURIComponent(STATE.current)}/file?path=${encodeURIComponent(p.tex)}`,
+        target: "_blank",
+      }, el("button", { class: "sm ghost", text: "源码" })));
+      row.append(acts);
+      pane.append(row);
+    }
+    if (a.files && a.files.refs_bib) {
+      pane.append(el("div", { class: "note ok" },
+        el("span", { class: "ic", text: "✓" }),
+        el("span", { text: `参考文献 refs.bib 已生成（${fmtBytes(a.files.refs_bib.bytes)}），全部来自真实检索。` })));
+    }
+
+  } else if (STATE.tab === "texts") {
+    const NAMES = [["idea", "想法"], ["literature", "文献核查"], ["methods", "方法"],
+                   ["results", "分析结果"], ["referee", "评审报告"],
+                   ["data_description", "数据说明"]];
+    let any = false;
+    for (const [key, label] of NAMES) {
+      const f = a.files && a.files[key];
+      if (!f) continue;
+      any = true;
+      const row = el("div", { class: "doc-row" });
+      row.append(el("span", { class: "ic", text: "MD" }));
+      row.append(el("div", { class: "t" },
+        el("b", { text: label }),
+        el("div", { class: "m", text: fmtBytes(f.bytes) })));
+      row.append(el("a", {
+        href: `/api/projects/${encodeURIComponent(STATE.current)}/file?path=${encodeURIComponent(f.path)}`,
+        target: "_blank",
+      }, el("button", { class: "sm", text: "打开" })));
+      pane.append(row);
+    }
+    if (!any) pane.append(el("div", { class: "log-empty", text: "还没有报告。" }));
+
+    const score = a.summary && a.summary.stages && a.summary.stages.review
+      && a.summary.stages.review.score;
+    if (score != null) {
+      const box = el("div", { style: "margin-top:18px" },
+        el("div", { class: "score-box" },
+          el("span", { class: "n", text: String(score) }),
+          el("span", { class: "d", text: "/ 9 · 评审模块评分" })),
+        el("div", { class: "meter" }, el("i", { style: `width:${(score / 9 * 100).toFixed(0)}%` })));
+      pane.append(box);
+    }
+
+  } else if (STATE.tab === "events") {
+    pane.append(el("div", { class: "log-empty", text: "载入中…" }));
+    try {
+      const d = await api(`/api/projects/${encodeURIComponent(STATE.current)}/events`);
+      pane.replaceChildren();
+      const evs = (d.events || []).slice().reverse().slice(0, 200);
+      if (!evs.length) { pane.append(el("div", { class: "log-empty", text: "还没有事件。" })); return; }
+      const tbody = el("tbody");
+      for (const e of evs) {
+        const detail = Object.entries(e)
+          .filter(([k]) => !["t", "event", "stage"].includes(k))
+          .map(([k, v]) => `${k}=${JSON.stringify(v)}`).join("  ").slice(0, 240);
+        tbody.append(el("tr", {},
+          el("td", { class: "help", style: "margin:0;white-space:nowrap",
+            text: e.t ? new Date(e.t * 1000).toLocaleTimeString() : "" }),
+          el("td", { text: e.stage || "" }),
+          el("td", {}, el("code", { text: e.event || "" }),
+            detail ? el("span", { class: "help", style: "margin:0 0 0 8px", text: detail }) : null)));
+      }
+      pane.append(el("table", {},
+        el("thead", {}, el("tr", {},
+          el("th", { text: "时间" }), el("th", { text: "阶段" }), el("th", { text: "事件" }))),
+        tbody));
+    } catch (e) {
+      pane.replaceChildren();
+      pane.append(el("div", { class: "note bad" },
+        el("span", { class: "ic", text: "!" }),
+        el("span", { text: "载入失败：" + e.message })));
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- 启动 */
+(async function boot() {
+  try {
+    const h = await api("/api/health");
+    if (Array.isArray(h.journals)) STATE.journals = h.journals;
+  } catch (e) { /* 拿不到就用默认选项 */ }
+
+  if (!STATE.journals.length) {
+    STATE.journals = [{ value: "JH", label: "Journal of Hydrology", using_official_template: true,
+                        document_class: "elsarticle", files_missing: [] }];
+  }
+  await refreshProjects();
+  if (STATE.projects.length) await openProject(STATE.projects[0].name);
+})();
+</script>
+</body>
+</html>

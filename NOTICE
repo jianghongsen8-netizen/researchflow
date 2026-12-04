@@ -1,0 +1,41 @@
+ResearchFlow AI — 第三方组件与开源复用说明
+==========================================
+
+本文件记录本仓库使用的第三方开源组件，以及它们与本仓库自有代码的边界。
+作品集与对外说明必须以此为准，不得把上游或既有工作表述为本次原创。
+
+
+一、Denario（上游原项目）
+------------------------
+
+  仓库    : https://github.com/Denario-AI/Denario
+  commit  : f6cc751603f2caed7524cc22b31652243c7b7c97
+  日期    : 2026-10-02T11:13:01Z
+  许可证  : GNU General Public License v3.0
+
+  本仓库与它的关系：
+
+  1. vendor/Denario-upstream/ 收录了上游完整源码（被 .gitignore 排除，
+     由 tools/ 下的脚本按 commit 重新获取）。
+  2. denario/resources/upstream_prompts.py 在**运行时按路径加载**上游
+     未经修改的提示词文件，正文逐字一致。
+  3. 本仓库的 denario/ 包是按论文（PRX Intelligence 1, 021001 (2026)）
+     重新实现的，不是上游代码的复制或改名。
+
+
+二、Python 依赖
+---------------
+
+运行时依赖及其许可证见 pyproject.toml 与各自的发行包。
+本仓库不修改任何第三方依赖的源码。
+
+
+三、边界声明（重要）
+--------------------
+
+  上游 Denario 已有能力          —— 不属于本次贡献
+  本仓库此前的复现工作（denario/）—— 不属于 ResearchFlow AI 产品化改造
+  researchflow/ 包               —— 本次产品化改造的新增部分
+  对既有代码的重构               —— 在 docs/11_Contribution_Report.md 逐项列出
+
+详见 docs/11_Contribution_Report.md。

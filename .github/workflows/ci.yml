@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+# 同分支的新提交取消上一次还在跑的，省额度
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 测试（Python ${{ matrix.python-version }} / ${{ matrix.os }}）
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          # 只装必装依赖。dev 里的 ruff/mypy 单独一步装，免得它们装不上
+          # 就整个 job 挂掉（这两个包在某些镜像上确实会超时）。
+          pip install openai numpy pandas matplotlib scipy pymupdf
+
+      - name: 跑测试（上游）
+        # 用仓库自带的极简测试运行器。它只用标准库，不需要 pytest 也能跑，
+        # 这样"测试能不能跑"不依赖于能不能装上 pytest。
+        run: python tools/run_tests.py
+
+      # 下面四套**必须单独跑**，不能指望上面的 run_tests.py 收进去。
+      #
+      # 原因：run_tests.py 的收集规则是"tests/test_*.py 里名字以 test_ 开头的函数"，
+      # 而 researchflow 的测试用的是 @case 装饰器（自带标题与通过/失败统计），
+      # 函数名不叫 test_*。所以它们**一个都不会被 run_tests.py 跑到**。
+      #
+      # 这是一个真实存在的 CI 盲区，而且很隐蔽：CI 一直是**绿的**。
+      # 实测对比 —— 只跑 run_tests.py 是 81 项；本地门禁
+      # （python tools/tasks.py check）是 228 项。**CI 少跑了 147 项（64%）**。
+      #
+      # 一个绿着跳过 2/3 测试的 CI，比没有 CI 更危险：它给出的是虚假的安全感。
+      - name: 跑测试（编排器）
+        run: python tests/test_researchflow_orchestrator.py
+
+      - name: 跑测试（评测）
+        run: python tests/test_researchflow_evaluation.py
+
+      - name: 跑测试（持久化）
+        run: python tests/test_researchflow_store.py
+
+      - name: 跑测试（HTTP 接口）
+        # 用 TestClient 在进程内调路由，不起真实服务、不碰仓库里的 web_projects/
+        run: python tests/test_researchflow_web.py
+
+      - name: 七个 Agent 的结构契约
+        # Agent 注册、协议、工具权限、提示词注入机制的离线自检
+        run: python tools/verify_agents.py
+
+      - name: 代码卫生检查
+        run: python tools/check_hygiene.py
+
+      - name: 接口快照检查
+        # 确认重构没有意外改动对外接口。快照文件在仓库里。
+        run: python tools/api_snapshot.py check
+
+      - name: 评测可复现性
+        # 桩 Agent 跑同一套任务集，固定时间戳下报告必须逐字节相同。
+        # 它同时守住 SOURCE_DATE_EPOCH 这条出口真的有效（否则是个摆设）。
+        run: python tools/verify_eval_reproducible.py
+
+      - name: 环境自检
+        # 没有 API key 时"API key"那项会 fail，所以这里只要求检查能跑完
+        # （退出码 0 或 1 都接受），并把报告打到日志里。
+        run: python -m denario.cli env --json
+        continue-on-error: true
+
+  lint:
+    name: 静态检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: 装 ruff 与 mypy
+        # 刻意不 fail-fast：这两个包装不上时后面会跳过，不该让整个 job 红掉
+        run: pip install ruff mypy || true
+
+      - name: ruff
+        # pyproject.toml 里有配置。装不上就跳过——本仓库真正的把关是
+        # tools/check_hygiene.py（只用标准库，一定跑得动）。
+        run: |
+          if command -v ruff >/dev/null 2>&1; then
+            ruff check denario tools tests
+          else
+            echo "ruff 没装上，跳过（由 check_hygiene.py 兜底）"
+          fi
+
+      - name: mypy
+        # 同理。而且本仓库的 mypy 配置是渐进式的，历史遗留代码还没全标注。
+        run: |
+          if command -v mypy >/dev/null 2>&1; then
+            mypy denario || echo "mypy 有输出，但暂不作为阻塞项"
+          else
+            echo "mypy 没装上，跳过"
+          fi
+
+  frontend:
+    name: 前端检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 前端结构检查
+        run: python tools/check_frontend.py
+
+      - name: 前端 JS 语法检查
+        # 这个脚本用 node --check。CI 里装了 node，所以走 PATH。
+        # 本地没装 node 时它会退回去借 Electron 的 node。
+        run: python tools/check_frontend_syntax.py
+
+      - name: 前端运行时冒烟
+        # **语法 OK ≠ 能跑。** 这一步在沙箱里真执行 8 个视图函数，
+        # 抓 ReferenceError 和拼进 HTML 的 undefined / NaN。
+        # 语法检查抓不到这些：一个调用了不存在的函数的页面，语法完全合法。
+        run: python tools/check_frontend_runtime.py
+
+      - name: 前端编码检查
+        # 非 UTF-8 字节会让浏览器静默丢掉整段脚本
+        run: python tools/check_frontend_encoding.py
+
+  docs:
+    name: 文档行号引用检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 行号引用是否指向空行 / 越界
+        # docs/ 承诺过"每个 文件:行号 都实际核对过"，但代码一改行号就会位移，
+        # 而且**不会以任何方式通知任何人**（代码照跑、测试照过）。
+        # 这一步专门守那件事。
+        #
+        # 注意它的能力边界：只能查"空行 / 越界 / 解析不了"。
+        # **语义错位它查不出来**（文档说 A、行号指向 B），见
+        # docs/_verification_baseline.md §3.2 与 docs/10_Limitations.md §4.9。
+        run: python tools/verify_docs_vs_code.py
+
+      - name: 文档核对基准是否已过期
+        # docs/ 的行号是"在某个确定版本上正确"。这一步核对
+        # docs/_verification_baseline.md 里记的哈希与磁盘现状是否一致。
+        #
+        # 为什么值得单独一步：这份表曾经是一次性生成后再没人复核的，
+        # 结果 17 个哈希全部过期，还列了一个从未存在于 git 的文件。
+        # **过期的核对基准比没有基准更糟** —— 它会让人以为"对上了"。
+        run: python tools/doc_baseline.py
+
+      - name: 文档文字卫生
+        run: python tools/check_docs_style.py

@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "researchflow"
+version = "2.0.0"
+description = "面向研究生与科研人员的 AI 数据分析与科研协同工作台"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-only" }
+keywords = ["multi-agent", "llm", "scientific-discovery", "research-workflow", "provenance"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "openai>=1.0",
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "scipy",
+    "pymupdf",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+# 开发用。本机装不上（网关超时），因此**测试不依赖它们** ——
+# tools/run_tests.py 用内置的极简 pytest 桩。
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+    "ruff>=0.5",
+    "mypy>=1.8",
+]
+
+[project.scripts]
+researchflow = "researchflow.web.app:main"
+
+[project.urls]
+"Upstream (GPL-3.0)" = "https://github.com/Denario-AI/Denario"
+Paper = "https://doi.org/10.1103/kk55-gc95"
+
+[tool.setuptools.packages.find]
+include = ["denario*", "researchflow*"]
+
+[tool.setuptools.package-data]
+researchflow = ["web/static/*.html"]
+denario = ["resources/**/*", "web/static/*"]
+
+# ---------------------------------------------------------------------------
+# 说明：这个文件同时是「仓库根标记」。
+#
+# denario/core/paths.py 的 find_repo_root() 向上逐级找含 pyproject.toml
+# 的目录。缺了它，仓库根会解析到**上一级目录**，
+# 于是 tests/test_offline_pipeline.py 的
+# test_repo_root_is_found_from_any_package_depth 会失败。
+#
+# 这不是可以被忽略的测试：它以断言的形式把
+# 「仓库必须在含 pyproject.toml 的目录里」这条前提固定下来。
+# ---------------------------------------------------------------------------

@@ -1,0 +1,62 @@
+# 统一行尾为 LF，忽略各人本机的 core.autocrlf 设置。
+#
+# ## 为什么必须有这个文件
+#
+# CI 矩阵是 ubuntu-latest + windows-latest（见 .github/workflows/ci.yml）。
+# 没有本文件时，Windows 上 core.autocrlf=true（Git for Windows 默认）会把
+# 文本文件以 CRLF 提交入库，Linux 上检出后又是另一套 —— 同一份代码在两个
+# 平台上内容不同，而任何"按字节比较"的检查都可能一边绿一边红。
+#
+# 实测症状：首次提交时 git 对 200 多个文件逐个警告
+# "LF will be replaced by CRLF"，也就是**入库的内容已经与工作区不一致**。
+#
+# ## 为什么用 eol=lf 而不是默认
+#
+# 源码、配置、LaTeX 模板、测试夹具一律 LF。理由是这些文件里没有需要 CRLF 的
+# 类型，而 LF 在 Windows 上同样能正常工作（Python、LaTeX 都能读）。
+# 宁可两边都统一到 LF，也不要"各平台各自转换"。
+* text=auto eol=lf
+
+# --- 二进制文件：明确标记，避免 git 试图转换它们 ---
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.zip binary
+*.exe binary
+*.whl binary
+*.nupkg binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+
+# --- 明确的文本类型（显式写出，便于人读） ---
+*.py    text eol=lf
+*.md    text eol=lf
+*.txt   text eol=lf
+*.json  text eol=lf
+*.toml  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.cfg   text eol=lf
+*.ini   text eol=lf
+*.css   text eol=lf
+*.js    text eol=lf
+*.html  text eol=lf
+*.tex   text eol=lf
+*.sty   text eol=lf
+*.cls   text eol=lf
+*.bst   text eol=lf
+*.bib   text eol=lf
+*.csv   text eol=lf
+*.sh    text eol=lf
+
+# Tectonic 是 Windows 可执行文件，必须保持二进制原样
+tools/bin/tectonic.exe binary
+
+# LaTeX 编译产物（若误入库）不做行尾转换
+*.synctex.gz binary
+*.aux binary
+*.bbl binary

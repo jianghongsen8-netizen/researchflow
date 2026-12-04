@@ -1,0 +1,23 @@
+# 运行时依赖
+openai>=1.0
+numpy
+pandas
+matplotlib
+scipy
+pymupdf
+fastapi
+uvicorn
+python-multipart
+
+# 说明：本机通过网关调用模型，未使用 anthropic / google-genai 等直连 SDK。
+# 如果你的环境需要，追加安装即可，代码里的模型调用走 OpenAI 兼容接口。
+
+# 开发用（本机装不上，因此测试不依赖它们）
+# pytest>=7.0
+# pytest-cov
+# ruff>=0.5
+# mypy>=1.8
+#
+# 说明：`tools/run_tests.py` 用的是内置的极简 pytest 桩
+# （提供 pytest.raises / fixture / skip / mark），
+# 所以**没有 pytest 也能跑全部测试**。

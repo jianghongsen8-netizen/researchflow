@@ -1,0 +1,3528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchFlow · AI 数据分析与科研协同工作台</title>
+<style>
+/* =====================================================================
+   设计系统（V2.0）。
+
+   刻意不引入任何 CSS 框架或外部字体（任务书禁止外部依赖）：
+   这个页面必须在无网络环境下完整渲染 —— 演示时依赖网速本身就是缺陷。
+   图标用内联 SVG，同样不引外部资源。
+   ===================================================================== */
+:root{
+  --bg:#F5F7FB;
+  --card:#FFFFFF;
+  --brand:#2563EB;
+  --brand-weak:#EFF4FF;
+  --brand-line:#BFD3FE;
+  --text-1:#172033;
+  --text-2:#64748B;
+  --border:#E2E8F0;
+  --ok:#16A34A;   --ok-weak:#ECFDF3;
+  --warn:#D97706; --warn-weak:#FFFBEB;
+  --err:#DC2626;  --err-weak:#FEF2F2;
+  --info:#0891B2; --info-weak:#ECFEFF;
+  --muted-weak:#F1F5F9;
+
+  --r:12px;        /* 卡片圆角 */
+  --r-sm:8px;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px;
+  --side-w:232px;
+
+  --shadow:0 1px 2px rgba(23,32,51,.04), 0 1px 3px rgba(23,32,51,.06);
+  --shadow-lg:0 4px 12px rgba(23,32,51,.08), 0 2px 4px rgba(23,32,51,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text-1);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",
+       "PingFang SC","Hiragino Sans GB",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace}
+code{font-size:12.5px; background:var(--muted-weak); padding:1px 5px;
+     border-radius:4px; color:#334155}
+pre{background:#0F172A; color:#E2E8F0; padding:14px 16px; border-radius:var(--r-sm);
+    overflow:auto; font-size:12.5px; line-height:1.65; margin:var(--s1) 0}
+pre code{background:none; padding:0; color:inherit}
+h1{font-size:20px; line-height:1.35; margin:0 0 6px; letter-spacing:-.01em}
+h2{font-size:15px; margin:var(--s3) 0 var(--s1); font-weight:650}
+h3{font-size:13.5px; margin:var(--s2) 0 6px; font-weight:650; color:#334155}
+p{margin:6px 0}
+hr{border:0; border-top:1px solid var(--border); margin:var(--s2) 0}
+::selection{background:#DBEAFE}
+
+/* ---------- 骨架 ---------- */
+#shell{display:flex; min-height:100vh}
+#side{
+  width:var(--side-w); flex:0 0 var(--side-w); background:var(--card);
+  border-right:1px solid var(--border); padding:var(--s2) 0;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  display:flex; flex-direction:column;
+}
+#brand{padding:0 var(--s2) var(--s2); border-bottom:1px solid var(--border);
+       margin-bottom:var(--s2); display:flex; align-items:center; gap:10px}
+#brand .mark{width:30px; height:30px; flex:0 0 30px; border-radius:8px;
+  background:linear-gradient(135deg,#2563EB,#0891B2); display:flex;
+  align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:14px}
+#brand b{display:block; font-size:14.5px; letter-spacing:-.01em}
+#brand span{display:block; font-size:11px; color:var(--text-2); line-height:1.4}
+#side nav{flex:1}
+nav .zone{
+  margin:var(--s2) var(--s2) 6px; font-size:10.5px; font-weight:650;
+  color:#94A3B8; letter-spacing:.08em; text-transform:uppercase;
+}
+nav .zone:first-child{margin-top:0}
+nav .zone em{font-style:normal; color:#CBD5E1; font-weight:400; letter-spacing:0;
+             text-transform:none; margin-left:4px}
+nav a{
+  display:flex; align-items:center; gap:9px; padding:8px 14px 8px 18px;
+  color:#475569; font-size:13.5px; border-left:2px solid transparent;
+  cursor:pointer; transition:background .12s,color .12s;
+}
+nav a:hover{background:#F8FAFC; color:var(--text-1); text-decoration:none}
+nav a.on{background:var(--brand-weak); color:var(--brand); border-left-color:var(--brand);
+         font-weight:600}
+nav a svg{width:16px; height:16px; flex:0 0 16px; stroke-width:1.8}
+nav a .cnt{margin-left:auto; font-size:10.5px; font-weight:600; color:var(--text-2);
+  background:var(--muted-weak); border-radius:9px; padding:1px 7px; min-width:20px;
+  text-align:center}
+nav a.on .cnt{background:#DBEAFE; color:var(--brand)}
+#side .safety{
+  margin:var(--s2) var(--s2) 0; padding:10px 12px; border-radius:var(--r-sm);
+  background:var(--warn-weak); border:1px solid #FDE68A; font-size:11.5px;
+  color:#92400E; line-height:1.55;
+}
+#main{flex:1; min-width:0; display:flex; flex-direction:column}
+#topbar{
+  background:rgba(255,255,255,.86); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border); padding:10px var(--s4);
+  display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:20;
+}
+#topbar .crumb{font-size:12.5px; color:var(--text-2)}
+#topbar .crumb b{color:var(--text-1); font-weight:600}
+#topbar .spacer{flex:1}
+#content{padding:var(--s3) var(--s4) 72px; max-width:1320px; width:100%}
+
+/* ---------- 通用块 ---------- */
+.card{background:var(--card); border:1px solid var(--border);
+      border-radius:var(--r); padding:18px 20px; margin-bottom:var(--s2);
+      box-shadow:var(--shadow)}
+.card.tight{padding:13px 16px}
+.card.flat{box-shadow:none}
+.card-h{display:flex; align-items:center; gap:10px; margin:-2px 0 12px}
+.card-h h2{margin:0; font-size:14.5px}
+.card-h .spacer{flex:1}
+.sub{color:var(--text-2); font-size:13px; margin:0 0 var(--s2)}
+.hint{color:var(--text-2); font-size:12px; line-height:1.6}
+.grid{display:grid; gap:var(--s2)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(228px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.row.tight{gap:6px}
+.spacer{flex:1}
+.mt{margin-top:var(--s2)}
+.nowrap{white-space:nowrap}
+.right{text-align:right}
+.center{text-align:center}
+.dim{color:var(--text-2)}
+.small{font-size:12px}
+.xsmall{font-size:11.5px}
+.mono-sm{font-size:11.5px; color:var(--text-2)}
+
+/* ---------- KPI ---------- */
+.kpi{background:var(--card); border:1px solid var(--border);
+     border-radius:var(--r); padding:14px 16px; box-shadow:var(--shadow)}
+.kpi .l{font-size:12px; color:var(--text-2); display:flex; align-items:center;
+        gap:5px; margin-bottom:6px}
+.kpi .v{font-size:24px; font-weight:680; letter-spacing:-.02em; line-height:1.2}
+.kpi .v.sm{font-size:17px; font-weight:640}
+.kpi .d{font-size:11.5px; color:var(--text-2); margin-top:5px}
+.kpi.brand{background:var(--brand-weak); border-color:var(--brand-line)}
+.kpi.brand .v{color:var(--brand)}
+
+/* ---------- 徽标 ---------- */
+.b{display:inline-flex; align-items:center; gap:4px; padding:1.5px 8px;
+   border-radius:20px; font-size:11.5px; font-weight:600; line-height:1.7;
+   white-space:nowrap; border:1px solid transparent}
+.b .dot{width:5px; height:5px; border-radius:50%; background:currentColor;
+        flex:0 0 5px}
+.b.ok{background:var(--ok-weak); color:#15803D; border-color:#BBF7D0}
+.b.warn{background:var(--warn-weak); color:#B45309; border-color:#FDE68A}
+.b.err{background:var(--err-weak); color:#B91C1C; border-color:#FECACA}
+.b.info{background:var(--info-weak); color:#0E7490; border-color:#A5F3FC}
+.b.brand{background:var(--brand-weak); color:var(--brand); border-color:var(--brand-line)}
+.b.mute{background:var(--muted-weak); color:var(--text-2); border-color:var(--border)}
+.b.plain{background:transparent; color:var(--text-2); border-color:var(--border)}
+
+/* ---------- 按钮 ---------- */
+button,.btn{
+  font:inherit; font-size:13px; font-weight:560; padding:7px 14px;
+  border-radius:var(--r-sm); border:1px solid var(--border);
+  background:var(--card); color:var(--text-1); cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px; line-height:1.5;
+  transition:background .12s,border-color .12s,box-shadow .12s;
+}
+button:hover:not(:disabled),.btn:hover{background:#F8FAFC; border-color:#CBD5E1}
+button:disabled{opacity:.5; cursor:not-allowed}
+button.pri{background:var(--brand); border-color:var(--brand); color:#fff}
+button.pri:hover:not(:disabled){background:#1D4ED8; border-color:#1D4ED8}
+button.danger{color:var(--err); border-color:#FECACA; background:var(--err-weak)}
+button.danger:hover:not(:disabled){background:#FEE2E2}
+button.ghost{border-color:transparent; background:transparent; color:var(--text-2)}
+button.ghost:hover:not(:disabled){background:var(--muted-weak); color:var(--text-1)}
+button.sm{font-size:12px; padding:4px 10px}
+button svg{width:14px; height:14px; stroke-width:2}
+
+/* ---------- 表单 ---------- */
+label{font-size:12.5px; color:#334155; font-weight:560; display:block; margin-bottom:5px}
+input[type=text],input[type=number],input[type=password],select,textarea{
+  font:inherit; font-size:13px; width:100%; padding:8px 11px;
+  border:1px solid var(--border); border-radius:var(--r-sm);
+  background:var(--card); color:var(--text-1); outline:none;
+  transition:border-color .12s,box-shadow .12s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+textarea{min-height:104px; resize:vertical; line-height:1.6}
+input[type=checkbox],input[type=radio]{width:15px; height:15px; accent-color:var(--brand);
+  vertical-align:-2px; margin-right:6px}
+.field{margin-bottom:var(--s2)}
+.field:last-child{margin-bottom:0}
+.check{display:flex; align-items:flex-start; gap:0; font-size:13px; font-weight:500;
+  color:var(--text-1); cursor:pointer; margin-bottom:8px}
+.check span{font-weight:400}
+
+/* ---------- 表格 ---------- */
+table{width:100%; border-collapse:collapse; font-size:13px}
+th{text-align:left; font-weight:620; font-size:11.5px; color:var(--text-2);
+   text-transform:uppercase; letter-spacing:.05em; padding:8px 10px;
+   border-bottom:1px solid var(--border); white-space:nowrap; background:#FAFBFC}
+td{padding:9px 10px; border-bottom:1px solid #F1F5F9; vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#FCFDFE}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto; margin:0 -20px; padding:0 20px}
+
+/* ---------- 阶段时间轴 ---------- */
+.tl{display:flex; gap:0; overflow-x:auto; padding:10px 0 4px}
+.tl .st{flex:1 0 122px; min-width:122px; position:relative; padding-right:10px}
+.tl .st .bar{height:4px; border-radius:2px; background:var(--border); margin-bottom:9px}
+.tl .st.done .bar{background:var(--ok)}
+.tl .st.act .bar{background:var(--brand)}
+.tl .st.fail .bar{background:var(--err)}
+.tl .st .nm{font-size:12.5px; font-weight:600; margin-bottom:2px}
+.tl .st .mt{font-size:11px; color:var(--text-2); line-height:1.45}
+.tl .st .nm .b{margin-left:5px}
+
+/* ---------- 节点 ---------- */
+.node{border:1px solid var(--border); border-radius:var(--r-sm); padding:9px 12px;
+      background:var(--card); display:flex; align-items:center; gap:10px}
+.node .nid{font-size:12.5px; font-weight:600}
+.node .kind{font-size:10.5px; color:var(--text-2); text-transform:uppercase;
+            letter-spacing:.04em}
+.node.done{border-left:3px solid var(--ok)}
+.node.run{border-left:3px solid var(--brand)}
+.node.fail{border-left:3px solid var(--err)}
+.node.skip{border-left:3px solid #CBD5E1; opacity:.72}
+.node.wait{border-left:3px solid var(--border)}
+
+/* ---------- 上传区 ---------- */
+.drop{border:1.5px dashed #CBD5E1; border-radius:var(--r); padding:var(--s3);
+      text-align:center; background:#FAFBFC; transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--brand); background:var(--brand-weak)}
+.drop .ic{font-size:22px; margin-bottom:6px; color:var(--text-2)}
+
+/* ---------- 证据 ---------- */
+.claim{border:1px solid var(--border); border-radius:var(--r-sm); padding:11px 13px;
+       margin-bottom:9px; background:var(--card)}
+.claim.sel{border-color:var(--brand); background:var(--brand-weak)}
+.claim .ct{font-size:13px; line-height:1.6; margin-bottom:6px}
+.ev{font-size:11.5px; color:var(--text-2); padding:5px 0;
+    border-top:1px dashed var(--border); line-height:1.55}
+.ev .loc{color:var(--brand); font-family:ui-monospace,Consolas,monospace}
+.split{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,420px); gap:var(--s2)}
+@media (max-width:1080px){.split{grid-template-columns:1fr}}
+.report{max-height:74vh; overflow-y:auto; padding-right:10px}
+.report h1{font-size:18px; margin:var(--s3) 0 var(--s1)}
+.report h2{font-size:15px; margin:var(--s3) 0 var(--s1)}
+.report h3{font-size:13px; margin:var(--s2) 0 6px}
+.report p{margin:8px 0; line-height:1.75}
+.report ul,.report ol{margin:8px 0; padding-left:22px}
+.report li{margin:4px 0; line-height:1.7}
+.report blockquote{margin:10px 0; padding:8px 14px; border-left:3px solid var(--brand-line);
+  background:var(--brand-weak); border-radius:0 var(--r-sm) var(--r-sm) 0;
+  color:#1E3A8A; font-size:13px}
+.report table{font-size:12.5px; margin:12px 0}
+
+/* ---------- 状态占位 ---------- */
+.empty{text-align:center; padding:var(--s4) var(--s2); color:var(--text-2)}
+.empty .big{font-size:26px; margin-bottom:8px; opacity:.5}
+.empty b{display:block; color:var(--text-1); font-size:14px; margin-bottom:5px; font-weight:620}
+.empty p{margin:4px auto; max-width:520px; font-size:12.5px; line-height:1.65}
+.skel{animation:pulse 1.4s ease-in-out infinite; background:var(--muted-weak);
+      border-radius:6px; height:13px; margin:8px 0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.err-box{background:var(--err-weak); border:1px solid #FECACA; color:#991B1B;
+         border-radius:var(--r-sm); padding:12px 14px; font-size:12.5px; line-height:1.6}
+.warn-box{background:var(--warn-weak); border:1px solid #FDE68A; color:#92400E;
+          border-radius:var(--r-sm); padding:12px 14px; font-size:12.5px; line-height:1.6}
+.info-box{background:var(--info-weak); border:1px solid #A5F3FC; color:#155E75;
+          border-radius:var(--r-sm); padding:12px 14px; font-size:12.5px; line-height:1.6}
+.ok-box{background:var(--ok-weak); border:1px solid #BBF7D0; color:#166534;
+        border-radius:var(--r-sm); padding:12px 14px; font-size:12.5px; line-height:1.6}
+
+/* ---------- 提示条 ---------- */
+#toasts{position:fixed; right:18px; bottom:18px; z-index:200; display:flex;
+        flex-direction:column; gap:8px; max-width:400px}
+#toasts .t{background:#172033; color:#F8FAFC; padding:10px 15px; border-radius:var(--r-sm);
+  font-size:12.5px; box-shadow:var(--shadow-lg); animation:pop .18s ease-out;
+  line-height:1.55; border-left:3px solid var(--brand)}
+#toasts .t.ok{border-left-color:var(--ok)}
+#toasts .t.err{border-left-color:var(--err)}
+#toasts .t.warn{border-left-color:var(--warn)}
+@keyframes pop{from{transform:translateY(6px); opacity:0}to{transform:none; opacity:1}}
+
+/* ---------- 抽屉 ---------- */
+#drawer{position:fixed; inset:0; background:rgba(15,23,42,.42); z-index:150;
+        display:none; align-items:flex-start; justify-content:center; padding:44px 16px;
+        overflow-y:auto}
+#drawer.on{display:flex}
+#drawer .dx{background:var(--card); border-radius:var(--r); width:min(940px,100%);
+  box-shadow:var(--shadow-lg); padding:20px 22px; position:relative}
+#drawer .dx .close{position:absolute; right:14px; top:14px}
+</style>
+</head>
+<body>
+<div id="shell">
+  <aside id="side">
+    <div id="brand">
+      <div class="mark">RF</div>
+      <div>
+        <b>ResearchFlow</b>
+        <span>AI 数据分析与科研协同</span>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="safety" id="safety-note"></div>
+  </aside>
+  <main id="main">
+    <div id="topbar">
+      <div class="crumb" id="crumb"></div>
+      <div class="spacer"></div>
+      <div class="row tight" id="top-actions"></div>
+    </div>
+    <div id="content"></div>
+  </main>
+</div>
+<div id="toasts"></div>
+<div id="drawer"></div>
+
+<script>
+/* =====================================================================
+   ResearchFlow 前端。
+
+   ## 三条硬约束（都来自任务书，改动前先读）
+
+   1. **单个内联 script，无构建步骤、无外部依赖。**
+      页面必须在无网络环境下完整渲染。图标用内联 SVG。
+   2. **所有数字来自真实接口。** 没有任何写死的统计值，也没有"演示用"
+      的假数据。数据没到就显示加载/空状态，不显示 0。
+   3. **技术日志与配置放在高级管理、折叠区或详情抽屉里**，不出现在
+      主流程页面上。
+
+   ## 为什么不用任何框架
+
+   上游既有前端就是这个形态（``denario/web/static/index.html``），
+   ``tools/check_frontend_syntax.py`` 与 ``tools/check_frontend_runtime.py``
+   直接抽取并执行这个 script 块。换成打包产物会让这两个门禁失效 ——
+   而它们正是本仓库唯一能抓住"页面白屏/满屏 undefined"的东西。
+   ===================================================================== */
+
+const API = "/api/rf";
+
+/* 全局状态。每个键都必须有一个安全的初值：
+   视图函数在数据没到时会读到它们，初值缺失会渲染出字面量 "undefined"。 */
+const S = {
+  view: "overview",
+  info: null, infoErr: "",
+  agents: [], agentsErr: "",
+  projects: [], projectsErr: "",
+  runs: [], runsErr: "",
+  workflows: null, workflowsErr: "",
+  phases: null,
+  evalData: null, evalErr: "",
+  rubric: null,
+  cur: null,            // 当前选中的 run_id
+  runData: null, runErr: "",
+  runPhases: null,
+  evidence: null, evidenceErr: "",
+  evFilter: "all",
+  selClaim: "",
+  artifacts: null, artifactsErr: "",
+  report: null, reportErr: "",
+  reportPath: "",
+  exports: [], exportsErr: "",
+  plans: [], plansErr: "",
+  plan: null, planErr: "",
+  planBusy: "",
+  uploads: [], uploadsErr: "", uploadPreview: null,
+  limits: null, planMeta: null,
+  upBusy: "",
+  curProject: "",
+  newProject: "", briefText: "", workflow: "dynamic_multi_agent",
+  allowCode: false, riskAck: false, deliverables: {},
+  btcCase: null, btcBusy: "", btcSeeded: "",
+  advOpen: false,
+  toolOpen: false,
+  timer: null, busy: false,
+  loading: {},
+};
+
+/* ---------- 工具 ---------- */
+
+function esc(v){
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+/* 属性里的动态值也必须转义：项目名/文件名可能含引号。 */
+function attr(v){ return esc(v).replace(/`/g,"&#96;"); }
+
+/* 把单行文案里的 **强调** 转成 <b>。
+ *
+ * 视图函数里写文案时顺手用了 Markdown 的加粗，但视图返回的是**手写 HTML**，
+ * 不走 md() 那条 Markdown 渲染路径，于是界面上直接显示两个星号。
+ *
+ * **先转义、后替换**，而且只生成 <b> 这一种标签，没有注入面。
+ *
+ * 用法边界（这条很重要）：只能套在**纯文本字面量**上。
+ * **绝不能**套在已经拼好的 HTML 上 —— esc() 会把标签转义成可见文本，
+ * 整页就会显示出 <h1>…</h1> 这样的字面量。 */
+function strong(s){
+  return esc(s).replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+}
+
+function el(id){ return document.getElementById(id); }
+
+function toast(msg, kind){
+  const box = el("toasts");
+  if (!box || !box.appendChild) return;
+  const d = document.createElement("div");
+  d.className = "t" + (kind ? " " + kind : "");
+  // toast 用 textContent（不解析 HTML），所以这里直接把标记去掉，
+  // 而不是转成 <b> —— 转了他也是一串可见的尖括号文本。
+  d.textContent = String(msg).replace(/\*\*([^*\n]+)\*\*/g, "$1");
+  box.appendChild(d);
+  setTimeout(function(){ if (d.remove) d.remove(); }, kind === "err" ? 7000 : 4200);
+}
+
+function num(v, digits){
+  if (v === null || v === undefined || v === "") return "—";
+  const x = Number(v);
+  if (isNaN(x)) return "—";
+  return digits === undefined ? String(x) : x.toFixed(digits);
+}
+function pct(v, digits){
+  if (v === null || v === undefined || v === "") return "—";
+  const x = Number(v);
+  if (isNaN(x)) return "—";
+  return (x * 100).toFixed(digits === undefined ? 1 : digits) + "%";
+}
+function dur(sec){
+  const x = Number(sec);
+  if (!isFinite(x) || x <= 0) return "—";
+  if (x < 60) return x.toFixed(x < 10 ? 1 : 0) + " 秒";
+  if (x < 3600) return Math.floor(x/60) + " 分 " + Math.round(x % 60) + " 秒";
+  return (x/3600).toFixed(1) + " 小时";
+}
+function bytes(n){
+  const x = Number(n);
+  if (!isFinite(x)) return "—";
+  if (x < 1024) return x + " B";
+  if (x < 1048576) return (x/1024).toFixed(1) + " KB";
+  return (x/1048576).toFixed(1) + " MB";
+}
+function ts(v){
+  const x = Number(v);
+  if (!isFinite(x) || x <= 0) return "—";
+  const d = new Date(x * 1000);
+  const p = function(n){ return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) +
+         " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function ago(v){
+  const x = Number(v);
+  if (!isFinite(x) || x <= 0) return "—";
+  const s = Math.max(0, Math.floor(Date.now()/1000 - x));
+  if (s < 60) return s + " 秒前";
+  if (s < 3600) return Math.floor(s/60) + " 分钟前";
+  if (s < 86400) return Math.floor(s/3600) + " 小时前";
+  return Math.floor(s/86400) + " 天前";
+}
+
+/* ---------- 状态字典（全部在界面上有对应中文） ---------- */
+
+const RUN_STATE = {
+  pending:      ["排队中","mute"],
+  plan_pending: ["规划中","brand"],
+  waiting_plan_approval: ["待你确认方案","warn"],
+  ready:        ["准备执行","brand"],
+  running:      ["执行中","brand"],
+  retrying:     ["重跑中","warn"],
+  waiting_approval: ["等待人工确认","warn"],
+  completed:    ["已完成","ok"],
+  failed:       ["失败","err"],
+  cancelled:    ["已取消","mute"],
+  terminated:   ["已终止","warn"],
+  unknown:      ["状态未知","plain"],
+};
+const NODE_STATE = {
+  pending:["待执行","wait"], ready:["就绪","wait"],
+  running:["执行中","run"], completed:["已完成","done"],
+  failed:["失败","fail"], skipped:["已跳过","skip"],
+  retrying:["重试中","run"], waiting_approval:["待确认","run"],
+  cancelled:["已取消","skip"],
+};
+const PLAN_STATE = {
+  draft:["草稿","mute"], pending_approval:["待确认","warn"],
+  approved:["已确认","brand"], rejected:["已驳回","err"],
+  executing:["执行中","brand"], executed:["已执行","ok"],
+  failed:["失败","err"], cancelled:["已取消","mute"],
+};
+
+function badge(map, key, extra){
+  const e = map[key];
+  const label = e ? e[0] : (key || "未知");
+  const kind = e ? e[1] : "plain";
+  if (kind === "mute" || kind === "plain") {
+    return '<span class="b ' + kind + '">' + esc(label) + "</span>";
+  }
+  return '<span class="b ' + kind + '"><span class="dot"></span>' +
+         esc(label) + (extra ? " " + esc(extra) : "") + "</span>";
+}
+
+/* ---------- 取数 ---------- */
+
+async function api(path, opts){
+  const res = await fetch(API + path, opts || {});
+  let body = null;
+  const txt = await res.text();
+  if (txt) { try { body = JSON.parse(txt); } catch (e) { body = { raw: txt }; } }
+  if (!res.ok) {
+    let msg = "HTTP " + res.status;
+    if (body && body.detail) {
+      msg = typeof body.detail === "string" ? body.detail
+          : (body.detail.note || JSON.stringify(body.detail));
+    }
+    const err = new Error(msg);
+    err.status = res.status;
+    err.body = body;
+    throw err;
+  }
+  return body === null ? {} : body;
+}
+
+/* 两张表，管两件不同的事。混在一起用过一次，代价是评测页渲染出三行
+   undefined —— 所以这里把区别写清楚。
+ *
+ * ``LIST_KEY``：**整份响应就是一个列表**的状态。
+ *   ``load()`` 落状态时会调用 ``asList``，把包装对象换成数组，
+ *   于是 ``S.runs`` 本身就是数组，渲染处可以直接 ``.filter``。
+ *
+ * ``ITEM_KEY``：**响应是对象、数组只是其中一个字段**的状态。
+ *   ``S`` 里保留**整份对象**（因为 total_weight、counts、n_conditions
+ *   这些字段渲染时要用），渲染处按需 ``asList("evalData", ev)`` 取数组。
+ *
+ * 把后一类也塞进 ``LIST_KEY`` 会造成"同一个卡片里一半正确一半是 —"：
+ * 数组部分能渲染，标量字段全部读不到。这类问题比整页报错更难查。
+ */
+const LIST_KEY = {
+  runs: "runs", agents: "agents",
+  workflows: "workflows", phases: "phases", uploads: "uploads",
+  exports: "exports", plans: "plans",
+};
+
+/* ``artifacts`` 在这张表里，不在上面：它的响应除了 ``artifacts[]``
+   还带 ``groups{}`` 与 ``n_artifacts``，两项渲染时都要用
+   （分组表格与左栏计数）。放进 ``LIST_KEY`` 会让 ``S.artifacts``
+   变成裸数组，表现是"产物总数 119 个"下面**一张分组表都没有** ——
+   数字是对的、表格是空的，比整页报错更难看出问题。
+
+   判定某张键该放哪张表的方法不是猜，是搜一遍谁在读它的标量字段：
+   ``grep -o 'S\.<键>\.[A-Za-z_]*'`` 只要出现 ``.length`` 以外的字段，
+   就必须留在 ``ITEM_KEY``。 */
+const ITEM_KEY = {
+  evalData: "metrics",   // GET /evaluation        → metrics[13] + conditions[3]
+  rubric: "dimensions",  // GET /evaluation/rubric → dimensions[6] + red_lines[4]
+  evidence: "claims",    // GET /runs/{id}/evidence → claims[] + counts{}
+  artifacts: "artifacts",// GET /projects/{p}/artifacts → artifacts[] + groups{} + n_artifacts
+  /* ``projects`` 也在这张表里，**这是同一个坑第二次踩**：
+     ``/projects`` 除了 ``projects[]`` 还带 ``n_internal`` 与 ``internal[]``
+     （内部项目：下划线开头，测试脚本用的工作目录，列表里不显示但数量要说出来）。
+     放进 ``LIST_KEY`` 会让 ``S.projects`` 变成裸数组，
+     于是那句"另有 3 个内部项目未列出"**永远不会渲染** ——
+     而且不会报错、不会显示 undefined，就是安静地少一段提示。
+     这与 ``artifacts`` 的失效模式完全一样：数字对、细节没了。 */
+  projects: "projects",
+};
+
+/* 把取数结果归一化成数组。
+ *
+ * - 已经是对 → 原样返回；
+ * - 包了一层 → 从 ``LIST_KEY`` 登记的键上取；
+ * - 没登记 → **返回空数组**。
+ *
+ * ## 为什么没有"取第一个数组字段"的兜底
+ *
+ * 这一版曾经有一个兜底：键名不在表里时，返回对象里第一个数组字段。
+ * 它是错的，而且错得很隐蔽：``/evaluation`` 的响应里
+ * ``conditions``（3 条）排在 ``metrics``（13 条）**前面**，
+ * 于是"评测指标表"渲染出了 3 行，每行的 ``m.metric`` 都是 undefined，
+ * 而界面看上去只是"数据少了"。
+ *
+ * 拿错数组比拿不到数组危险得多：拿不到会渲染成空表（一眼可见），
+ * 拿错会渲染成一张**看起来正常但内容全错**的表。
+ * 所以这里宁可返回空数组，也不猜。
+ *
+ * **绝不返回 undefined** —— 调用方后面紧跟 .filter/.map。 */
+function asList(stateKey, d){
+  if (Array.isArray(d)) return d;
+  if (!d || typeof d !== "object") return [];
+  const k = LIST_KEY[stateKey] || ITEM_KEY[stateKey];
+  if (k && Array.isArray(d[k])) return d[k];
+  return [];
+}
+
+/* 统一的"取数 + 落状态 + 重渲染"。失败时把错误留在状态里由视图显示，
+   而不是静默吞掉 —— 静默吞掉会变成"页面一片空白，用户不知道是没数据
+   还是坏了"。 */
+async function load(key, path, opts){
+  S.loading[key] = true;
+  try {
+    const d = await api(path, opts);
+    // 归一化发生在**落状态的那一刻**，而不是每个渲染函数里各写一遍。
+    // 放这里只有一个地方可能出错；放渲染函数里就是十几处。
+    S[key] = LIST_KEY[key] ? asList(key, d) : d;
+    S[key + "Err"] = "";
+    return d;
+  } catch (e) {
+    S[key + "Err"] = e.message || String(e);
+    return null;
+  } finally {
+    S.loading[key] = false;
+  }
+}
+
+/* ---------- 导航 ---------- */
+
+const NAV = [
+  { zone:"科研工作空间", items:[
+    {v:"overview",  t:"工作总览",   icon:"grid",   fn:"vOverview"},
+    {v:"projects",  t:"研究项目",   icon:"folder", fn:"vProjects"},
+    {v:"new",       t:"新建研究",   icon:"plus",   fn:"vNew"},
+    {v:"tasks",     t:"任务中心",   icon:"list",   fn:"vTasks"},
+    {v:"artifacts", t:"研究成果",   icon:"file",   fn:"vArtifacts"},
+  ]},
+  { zone:"高级管理", note:"配置与审计", items:[
+    {v:"agents",      t:"Agent 与工作流", icon:"cpu",  fn:"vAgents"},
+    {v:"workflows",   t:"编排模式",       icon:"flow", fn:"vWorkflows"},
+    {v:"evaluation",  t:"评测中心",       icon:"chart",fn:"vEval"},
+    {v:"settings",    t:"系统设置",       icon:"cog",  fn:"vSettings"},
+  ]},
+];
+/* 所有可用视图名 → 视图函数。**必须与 NAV 一致**：
+   少一项就会出现"点得进去但渲染不出来"。 */
+const VIEWS = {};
+NAV.forEach(function(z){ z.items.forEach(function(it){ VIEWS[it.v] = it.fn; }); });
+VIEWS["plan"] = "vPlan";
+
+const TITLES = {
+  overview:"工作总览", projects:"研究项目", new:"新建研究",
+  plan:"研究方案确认", tasks:"任务中心", artifacts:"研究成果",
+  agents:"Agent 与工作流", workflows:"编排模式", evaluation:"评测中心",
+  settings:"系统设置",
+};
+
+function icon(name){
+  const p = {
+    grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+    folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    file:'<path d="M14 3v5h5"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>',
+    cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+    flow:'<rect x="3" y="3" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/>',
+    chart:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+    cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+    refresh:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+    check:'<path d="M20 6L9 17l-5-5"/>',
+    x:'<path d="M18 6L6 18M6 6l12 12"/>',
+    down:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+    back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    warn:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    play:'<path d="M6 4l14 8-14 8z"/>',
+    up:'<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
+  }[name] || "";
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+         'stroke-linecap="round" stroke-linejoin="round">' + p + "</svg>";
+}
+
+function renderNav(){
+  const nav = el("nav");
+  if (!nav || !nav.innerHTML === undefined) return;
+  let html = "";
+  NAV.forEach(function(z){
+    html += '<div class="zone">' + esc(z.zone) +
+            (z.note ? "<em>" + esc(z.note) + "</em>" : "") + "</div>";
+    z.items.forEach(function(it){
+      let cnt = "";
+      if (it.v === "projects" && S.projects && S.projects.length) {
+        cnt = '<span class="cnt">' + S.projects.length + "</span>";
+      } else if (it.v === "tasks" && S.runs && S.runs.length) {
+        cnt = '<span class="cnt">' + S.runs.length + "</span>";
+      } else if (it.v === "artifacts" && S.artifacts &&
+                 S.artifacts.n_artifacts !== undefined) {
+        cnt = '<span class="cnt">' + S.artifacts.n_artifacts + "</span>";
+      }
+      html += '<a data-go="' + attr(it.v) + '"' +
+              (S.view === it.v ? ' class="on"' : "") + ">" +
+              icon(it.icon) + "<span>" + esc(it.t) + "</span>" + cnt + "</a>";
+    });
+  });
+  nav.innerHTML = html;
+}
+
+function renderChrome(){
+  const crumb = el("crumb");
+  if (crumb) {
+    let extra = "";
+    if (S.view === "tasks" && S.cur) extra = " · <b>" + esc(S.cur) + "</b>";
+    else if ((S.view === "artifacts" || S.view === "plan") && S.curProject) {
+      extra = " · <b>" + esc(S.curProject) + "</b>";
+    }
+    crumb.innerHTML = "ResearchFlow / <b>" + esc(TITLES[S.view] || S.view) +
+                      "</b>" + extra;
+  }
+  const sn = el("safety-note");
+  if (sn) {
+    const p = (S.info && S.info.execution) || {};
+    if (p.is_sandbox === false) {
+      sn.innerHTML = "<b>本机执行，非沙箱</b><br>" +
+        "代码以当前用户权限运行，可访问文件系统与网络。" +
+        "默认关闭，需在确认方案时显式授权。";
+    } else if (p.is_sandbox === true) {
+      sn.textContent = "执行环境报告为已隔离。";
+    } else {
+      sn.textContent = "";
+    }
+  }
+  const ta = el("top-actions");
+  if (ta) {
+    let h = "";
+    if (S.info) {
+      h += '<span class="b mute" title="' + attr(S.info.code_fingerprint || "") +
+           '">服务 ' + esc(S.info.version || "?") + " · 指纹 " +
+           esc(String(S.info.code_fingerprint || "").slice(0, 7)) + "</span>";
+    }
+    h += '<button class="sm" data-act="refresh">' + icon("refresh") + "刷新</button>";
+    ta.innerHTML = h;
+  }
+}
+
+/* ---------- 渲染 ---------- */
+
+function render(){
+  renderNav();
+  renderChrome();
+  const box = el("content");
+  if (!box) return;
+  const fn = VIEWS[S.view] || "vOverview";
+  let html;
+  try {
+    html = (typeof window !== "undefined" && typeof window[fn] === "function")
+      ? window[fn]() : eval(fn)();
+    // 视图边界统一把 **强调** 转成 <b>。esc() 不处理这个，
+    // 所以不放这里的话，每个 hint 里的星号都会原样显示给用户。
+  } catch (e) {
+    html = '<h1>' + esc(TITLES[S.view] || "") + "</h1>" +
+      '<div class="err-box">页面渲染失败：' + esc(e && e.message ? e.message : e) +
+      "<br><span class=\"xsmall\">这是前端缺陷，不是数据问题。请刷新或查看浏览器控制台。</span></div>";
+  }
+  box.innerHTML = html;
+}
+
+function go(view, params){
+  S.view = view;
+  applyParams(params);
+  setHash();
+  loadFor(view);
+}
+
+/* 把 ``#视图/参数/参数`` 解析成 {view, params}。
+ *
+ * 参数是**位置式**而不是 ?k=v：hash 里塞查询串会在
+ * 中文项目名上产生一串 %E6%B1%A1…，肉眼没法读，
+ * 也没法手改。位置式配合 encodeURIComponent 已经足够。
+ *
+ * 这样"任务中心里选中的那条运行"就进了地址栏 ——
+ * 用户把链接发给别人，对方打开看到的是同一条运行，
+ * 而不是回到空白的总览页。 */
+function parseHash(h){
+  const raw = String(h || "").replace(/^#/, "");
+  if (!raw) return {view: "", parts: []};
+  const segs = raw.split("/");
+  let view = "";
+  try { view = decodeURIComponent(segs[0]); } catch (e) { view = segs[0]; }
+  return {view: view, parts: segs.slice(1)};
+}
+
+/* 参数按视图解释：
+ *   #tasks/<run_id>         → 选中某条运行
+ *   #plan/<project>         → 某个项目的待确认方案
+ *   #artifacts/<project>    → 某个项目的成果 */
+function applyParams(p){
+  if (!p) return;
+  if (p.run !== undefined && p.run !== null && p.run !== "") S.cur = p.run;
+  if (p.project !== undefined && p.project !== null && p.project !== "") {
+    S.curProject = p.project;
+  }
+}
+
+function setHash(){
+  if (typeof location === "undefined" || !location) return;
+  let h = "#" + encodeURIComponent(S.view);
+  if (S.view === "tasks" && S.cur) h += "/" + encodeURIComponent(S.cur);
+  if ((S.view === "artifacts" || S.view === "plan") && S.curProject) {
+    h += "/" + encodeURIComponent(S.curProject);
+  }
+  try { location.hash = h; } catch (e) { /* 沙箱里可能只读，忽略 */ }
+}
+
+function normView(h){
+  const v = parseHash(h).view;
+  return VIEWS[v] ? v : "overview";
+}
+
+/* ---------- 取数编排 ---------- */
+
+async function boot(){
+  await load("info", "/info");
+  render();
+  await loadFor(S.view);
+}
+
+/* 这个项目里最近一次**跑完**的运行。
+ *
+ * 用 ``/runs`` 列表而不是新开一个"项目内运行"接口：列表已经带了
+ * project / status / updated_at，前端筛一次就够，后端不必为一个视图
+ * 多加一个端点（多一个端点就多一处要维护的一致口径）。
+ *
+ * 排序按 ``updated_at`` 倒序取第一条 completed。
+ * 返回空串表示"这个项目还没有跑完的运行" —— 调用方据此显示
+ * 「还没有运行记录」，而不是给一个点了没反应的按钮。 */
+async function pickLatestCompletedRun(proj){
+  if (!proj) return "";
+  try {
+    await load("runs", "/runs");
+  } catch (e) {
+    return "";
+  }
+  const cand = asList("runs", S.runs).filter(function(r){
+    return r && r.project === proj && r.status === "completed";
+  });
+  if (!cand.length) return "";
+  cand.sort(function(a, b){
+    return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+  });
+  return cand[0].run_id || "";
+}
+
+/* 视图与取数的绑定。
+ *
+ * ## 为什么不是简单的 "把所有请求 push 进数组再 Promise.all"
+ *
+ * ``tasks`` 视图有一个**顺序依赖**：``loadRun()`` 要带的 ``project``
+ * 参数必须先从 ``/runs`` 列表里查出来（后端拒绝在不知道项目的情况下
+ * 从磁盘读运行）。两者并发发出的话，``loadRun()`` 一定在列表到达之前
+ * 执行 —— 界面上表现为「取数失败：运行不在内存中」，
+ * 而接口本身是好的。这类"顺序依赖被写成并发"的问题，
+ * 只有把依赖写清楚才不会复发。
+ *
+ * ``artifacts`` 同理：证据接口需要 project。
+ *
+ * 所以：有依赖的视图先 await 前置取数，再发后续请求；
+ * 没有依赖的仍然并发。
+ */
+async function loadFor(view){
+  const jobs = [];
+  if (view === "overview") {
+    jobs.push(load("runs", "/runs"));
+    jobs.push(load("projects", "/projects"));
+    jobs.push(load("agents", "/agents"));
+  } else if (view === "projects") {
+    jobs.push(load("projects", "/projects"));
+  } else if (view === "new") {
+    jobs.push(load("projects", "/projects"));
+    jobs.push(load("planMeta", "/plans/meta"));
+    jobs.push(load("limits", "/upload/limits"));
+    jobs.push(load("btcCase", "/cases/btc"));
+    if (S.curProject) jobs.push(loadUploads());
+  } else if (view === "tasks") {
+    // 先拿列表，再拿详情：详情需要列表里的 project（见本节顶部说明）。
+    // 直接打开 #tasks/<run_id> 时 S.cur 已由地址还原，
+    // 但取数必须挂在这里 —— 挂进点击处理器的话，深链打开就只有
+    // 左栏列表、右栏永远停在「选择左侧的一条运行」。
+    await load("runs", "/runs");
+    if (S.cur) await loadRun();
+    render();
+    return;
+  } else if (view === "artifacts") {
+    // 这里也有顺序依赖：报告下拉框的候选来自产物列表，
+    // 要先把产物取回来才知道该读哪份报告。
+    // 并发发出的话 S.artifacts 还是 null，挑选函数拿到空数组，
+    // 于是下拉框有内容（渲染时才挑的）而正文永远不取 ——
+    // 左栏一直显示「选择上方的报告文件后在这里阅读」，
+    // 用户以为要手动点一次，其实点了也没用。
+    jobs.push(load("projects", "/projects"));
+    if (S.curProject) {
+      jobs.push(load("exports",
+        "/projects/" + encodeURIComponent(S.curProject) + "/exports"));
+      await Promise.all(jobs);
+      // 证据栏要有"看哪一条运行"才能工作。地址里只给了项目时，
+      // 默认落到这个项目**最近一次跑完的运行** ——
+      // 用户是来看成果的，最近完成的那次就是他要看的那次。
+      // 没有已完成运行时留空，并在界面上说清"这个项目还没有运行记录"，
+      // 而不是给一个点了没反应的按钮。
+      if (!S.cur) {
+        const cand = await pickLatestCompletedRun(S.curProject);
+        if (cand) S.cur = cand;
+      }
+      if (S.cur) await loadEvidenceQuiet(S.cur, S.curProject);
+      await load("artifacts",
+        "/projects/" + encodeURIComponent(S.curProject) + "/artifacts");
+      if (!S.reportPath) {
+        S.reportPath = pickDefaultReport(
+          asList("artifacts", S.artifacts).filter(isReport));
+      }
+      if (S.reportPath) await loadReportQuiet(S.reportPath);
+      render();
+      return;
+    }
+  } else if (view === "plan") {
+    if (S.plan && S.plan.record) {
+      jobs.push(load("plan", "/plans/" + encodeURIComponent(S.plan.record.plan_id) +
+                    "?project=" + encodeURIComponent(S.curProject)));
+    }
+  } else if (view === "agents") {
+    jobs.push(load("agents", "/agents"));
+    jobs.push(load("workflows", "/workflows"));
+  } else if (view === "workflows") {
+    jobs.push(load("workflows", "/workflows"));
+    jobs.push(load("phases", "/phases"));
+  } else if (view === "evaluation") {
+    jobs.push(load("evalData", "/evaluation"));
+    jobs.push(load("rubric", "/evaluation/rubric"));
+  }
+  await Promise.all(jobs);
+  render();
+}
+
+async function loadUploads(){
+  if (!S.curProject) return null;
+  return load("uploads",
+    "/projects/" + encodeURIComponent(S.curProject) + "/uploads");
+}
+
+/* 这条运行的 project。
+ *
+ * 后端 ``GET /runs/{id}`` 在运行**不在当前进程内存里**时（服务重启过、
+ * 或深链打开一条历史运行）会拒绝从磁盘读，并要求给 ``project`` ——
+ * 这是刻意的：run_id 只在项目内唯一，不给项目就没法确定去哪个目录读。
+ *
+ * 所以这里按可靠度依次尝试：
+ *   1. 已经加载好的运行详情里的 meta.project（最权威）；
+ *   2. ``/runs`` 列表里这条运行的 project（深链场景靠这条）；
+ *   3. 界面当前的 curProject（最后兜底，可能是错的）。
+ *
+ * 之前只用了 1 和 3，于是点开历史运行会拿到
+ * 「运行不在内存中；请提供 project 参数以从磁盘读取」——
+ * 提示是真的，但它指向的问题在界面这一侧。 */
+function resolveRunProject(){
+  const fromMeta = runProject();
+  if (fromMeta) return fromMeta;
+  const row = curRun();
+  if (row && row.project) return row.project;
+  return S.curProject || "";
+}
+
+async function loadRun(){
+  if (!S.cur) return null;
+  const proj = resolveRunProject();
+  let data = null;
+  try {
+    data = await api("/runs/" + encodeURIComponent(S.cur) +
+                     (proj ? "?project=" + encodeURIComponent(proj) : ""));
+    S.runData = data; S.runErr = "";
+  } catch (e) {
+    S.runErr = e.message || String(e);
+    return null;
+  }
+  // 项目名以服务端返回的为准：这次可能靠列表猜出来的，猜错会让
+  // 后面的断点续跑写进别的项目。
+  if (data && data.meta && data.meta.project) S.curProject = data.meta.project;
+  // 阶段时间轴与运行详情分开取：阶段是投影，失败的投影不该让详情页整页报错。
+  try {
+    const raw = await api("/runs/" + encodeURIComponent(S.cur) +
+      "/phases?project=" + encodeURIComponent(data.meta ? data.meta.project : proj));
+    // 阶段投影整份都要用（phases + control_nodes + note），这里自己取数组，
+    // 不把它塞进 LIST_KEY —— 塞进去会让 S.runPhases 只剩数组，
+    // 后面的 n_nodes / note 全部读不到。
+    S.runPhases = Object.assign({}, raw, {phases: asList("phases", raw)});
+  } catch (e) { S.runPhases = null; }
+  return data;
+}
+
+function runProject(){
+  return (S.runData && S.runData.meta && S.runData.meta.project) || "";
+}
+function curRun(){
+  if (!S.runs) return null;
+  for (let i = 0; i < S.runs.length; i++) if (S.runs[i].run_id === S.cur) return S.runs[i];
+  return null;
+}
+
+/* ---------- 空 / 错 / 载 状态 ---------- */
+
+function loadingBox(lines){
+  let h = '<div class="card"><div class="skel" style="width:38%"></div>';
+  for (let i = 0; i < (lines || 3); i++) {
+    h += '<div class="skel" style="width:' + (92 - i * 11) + '%"></div>';
+  }
+  return h + "</div>";
+}
+
+function emptyBox(title, desc, action){
+  return '<div class="card"><div class="empty"><div class="big">◍</div><b>' +
+    esc(title) + "</b><p>" + esc(desc) + "</p>" +
+    (action ? '<div class="mt">' + action + "</div>" : "") + "</div></div>";
+}
+
+function errBox(msg, retry){
+  return '<div class="err-box"><b>取数失败</b><br>' + esc(msg) +
+    (retry ? '<div class="mt"><button class="sm" data-act="' + attr(retry) +
+      '">重试</button></div>' : "") +
+    '<div class="xsmall mt">这不是"没有数据"，是接口没有正常返回 —— ' +
+    "两者在界面上必须可区分。</div></div>";
+}
+
+function h1(title, sub){
+  return "<h1>" + esc(title) + "</h1>" +
+    (sub ? '<p class="sub">' + esc(sub) + "</p>" : "");
+}
+
+/* =====================================================================
+   页面一：工作总览
+   ===================================================================== */
+
+function vOverview(){
+  let h = h1("工作总览", "研究的真实进展、待处理事项与资源消耗。所有数字来自运行记录，不是估算。");
+
+  const runs = asList("runs", S.runs);
+  const active = runs.filter(function(r){
+    return ["running","ready","pending","plan_pending","retrying"].indexOf(r.status) >= 0;
+  });
+  const orphaned = runs.filter(function(r){ return r.orphaned; });
+  const done = runs.filter(function(r){ return r.status === "completed"; });
+  const failed = runs.filter(function(r){ return r.status === "failed"; });
+  const waiting = runs.filter(function(r){ return r.status === "waiting_plan_approval"; });
+
+  // 待处理事项置顶：用户打开总览最需要知道"有没有事等着我"。
+  if (waiting.length || orphaned.length) {
+    h += '<div class="card" style="border-color:#FDE68A;background:#FFFBEB">';
+    h += '<div class="card-h"><h2>需要你处理</h2></div>';
+    if (waiting.length) {
+      h += '<div class="row"><span class="b warn"><span class="dot"></span>' +
+        waiting.length + ' 个方案等待确认</span>' +
+        '<span class="hint">方案已生成但<b>没有执行任何业务 Agent</b> —— ' +
+        '确认后才会开始，代码执行默认关闭。</span></div>';
+      waiting.slice(0, 4).forEach(function(r){
+        h += '<div class="row tight mt"><span class="mono-sm">' + esc(r.run_id) +
+          '</span><span class="dim small">' + esc(r.project || "") + "</span>" +
+          '<span class="spacer"></span><button class="sm pri" data-act="goto-run" ' +
+          'data-run="' + attr(r.run_id) + '" data-proj="' + attr(r.project || "") +
+          '">去确认</button></div>';
+      });
+    }
+    if (orphaned.length) {
+      h += '<div class="row mt"><span class="b warn"><span class="dot"></span>' +
+        orphaned.length + ' 条运行已中断</span>' +
+        '<span class="hint">落盘状态写着"执行中"，但<b>当前服务进程里没有执行者</b> ' +
+        '—— 通常是服务重启打断的。它可以续跑：已完成的节点不会重跑。</span></div>';
+      orphaned.slice(0, 4).forEach(function(r){
+        h += '<div class="row tight mt"><span class="mono-sm">' + esc(r.run_id) +
+          '</span><span class="dim small">' + esc(r.project || "") + "</span>" +
+          '<span class="spacer"></span><span class="b warn">已中断，可以续跑</span>' +
+          '<button class="sm" data-act="goto-run" data-run="' + attr(r.run_id) +
+          '" data-proj="' + attr(r.project || "") + '">查看</button></div>';
+      });
+    }
+    h += "</div>";
+  }
+
+  if (S.runsErr && !runs.length) {
+    h += errBox(S.runsErr, "reload-runs");
+  }
+
+  // KPI：全部来自真实运行记录
+  h += '<div class="grid g4 mt">';
+  h += kpi("项目", (asList("projects", S.projects)).length, "个", "已创建的研究项目");
+  h += kpi("运行总数", runs.length, "条", "含已完成与已中断");
+  h += kpi("进行中", active.length, "条", active.length ? "有执行者在跑" : "当前没有任务在跑");
+  h += kpi("已完成", done.length, "条", done.length ? "产出可查看的成果" : "还没有完成的运行");
+  h += "</div>";
+
+  if (failed.length) {
+    h += '<div class="mt"><div class="row"><span class="b err"><span class="dot"></span>' +
+      failed.length + ' 条运行失败</span><span class="hint">失败不会被算成完成，' +
+      "也不会自动改判成功 —— 返工次数用尽即如实标记失败。</span></div></div>";
+  }
+
+  // 最近运行
+  h += '<div class="card mt"><div class="card-h"><h2>最近运行</h2>' +
+    '<span class="spacer"></span><button class="sm" data-act="go" data-view="tasks">' +
+    "任务中心 →</button></div>";
+  if (!runs.length) {
+    h += emptyBox("还没有任何运行",
+      "总览上的数字全部来自真实运行记录。跑一次研究之后这里会有内容。",
+      '<button class="pri" data-act="go" data-view="new">' +
+      icon("plus") + "新建研究</button>");
+  } else {
+    h += '<div class="tbl-wrap"><table><thead><tr>' +
+      "<th>运行</th><th>项目</th><th>状态</th><th>节点</th><th>计划来源</th>" +
+      "<th>更新</th><th></th></tr></thead><tbody>";
+    runs.slice(0, 12).forEach(function(r){
+      const st = r.orphaned ? '<span class="b warn"><span class="dot"></span>已中断，可以续跑</span>'
+                            : badge(RUN_STATE, r.status);
+      h += "<tr><td class=\"mono-sm\">" + esc(r.run_id) + "</td>" +
+        '<td class="small">' + esc(r.project || "") + "</td>" +
+        "<td>" + st + "</td>" +
+        '<td class="num small">' + num(r.n_nodes, 0) + "</td>" +
+        '<td><span class="b ' + (r.plan_source === "planner" ? "brand" : "mute") +
+          '">' + esc(r.plan_source || "—") + "</span></td>" +
+        '<td class="small dim nowrap">' + esc(ago(r.updated_at || r.created_at)) + "</td>" +
+        '<td class="right"><button class="sm" data-act="goto-run" data-run="' +
+          attr(r.run_id) + '" data-proj="' + attr(r.project || "") +
+          '">详情</button></td></tr>';
+    });
+    h += "</tbody></table></div>";
+  }
+  h += "</div>";
+
+  // 运行状态分布：用真实计数，不用环形图（没有可视化库，也不该为它引依赖）
+  if (runs.length) {
+    h += '<div class="card"><div class="card-h"><h2>运行状态分布</h2></div>' +
+      '<div class="grid g3">';
+    const buckets = {};
+    runs.forEach(function(r){ buckets[r.status] = (buckets[r.status] || 0) + 1; });
+    Object.keys(buckets).sort().forEach(function(k){
+      h += '<div class="row tight"><span class="b ' +
+        ((RUN_STATE[k] || ["","mute"])[1]) + '">' +
+        esc((RUN_STATE[k] || [k])[0]) + "</span>" +
+        '<span class="spacer"></span><b>' + buckets[k] + "</b>" +
+        '<span class="dim small">/ ' + runs.length + "</span></div>";
+    });
+    h += "</div></div>";
+  }
+  return h;
+}
+
+function kpi(label, value, unit, desc, cls){
+  return '<div class="kpi ' + (cls || "") + '"><div class="l">' + esc(label) +
+    '</div><div class="v">' + esc(value) +
+    (unit ? '<span class="dim" style="font-size:13px;font-weight:400"> ' +
+      esc(unit) + "</span>" : "") +
+    '</div><div class="d">' + esc(desc || "") + "</div></div>";
+}
+
+/* =====================================================================
+   页面二：研究项目
+   ===================================================================== */
+
+function vProjects(){
+  let h = h1("研究项目", "一个项目是一份研究工作的全部材料：需求、原始数据、运行记录与成果。");
+  h += '<div class="card"><div class="card-h"><h2>新建项目</h2>' +
+    '<span class="spacer"></span></div>' +
+    '<div class="row"><input type="text" id="np-name" placeholder="例如：地下水污染物迁移分析" ' +
+    'style="max-width:360px" value="' + attr(S.newProject) + '">' +
+    '<button class="pri" data-act="create-project">' + icon("plus") + "创建</button>" +
+    '<span class="hint">项目名会成为目录名，只允许中文、字母、数字、下划线、连字符；' +
+    '不能以下划线开头（该前缀保留给内部用途）。</span>' +
+    "</div></div>";
+
+  if (S.projectsErr) h += errBox(S.projectsErr, "reload-projects");
+  const ps = asList("projects", S.projects);
+  const nInternal = (S.projects && S.projects.n_internal) || 0;
+
+  // 内部项目默认不列出。**但不能静默隐藏**：
+  // 用户看到目录里有 8 个、界面只显示 3 个，没有任何线索可判断，
+  // 只会怀疑系统漏了数据。所以把数量和**原因**都显式说出来 ——
+  // 只说数量不够，用户没法判断那是垃圾还是自己以前的项目。
+  //
+  // 两个判据：名字以下划线开头（测试夹具），或项目目录里有
+  // .researchflow/internal 标记文件（接口校验脚本的残留、历史归档）。
+  // 无论哪种，**数据都一个字节没动**，所以这里要给出恢复办法。
+  const internalNote = nInternal
+    ? (function(){
+        const det = (S.projects && S.projects.internal_detail) || [];
+        const names = (S.projects && S.projects.internal) || [];
+        let rows = "";
+        (det.length ? det : names.map(function(n){ return {name: n, reason: ""}; }))
+          .forEach(function(d){
+            rows += "<li><b>" + esc(d.name) + "</b>" +
+              (d.reason ? " —— " + esc(d.reason) : "") + "</li>";
+          });
+        // **折叠起来**：这段信息是必要的（用户看到"目录里 8 个、界面 2 个"
+        // 需要有个说法），但它本身不是用户要办的事。
+        // 一开始做成常开的 info-box，结果它比下面的项目表还占地方 ——
+        // 那就成了"界面上的测试痕迹"以另一种形式回来了。
+        // 折成一行摘要，需要时展开看明细和恢复办法。
+        return '<details class="info-box mt"><summary style="cursor:pointer">' +
+          "<b>另有 " + nInternal + " 个项目未在此列出</b>" +
+          '<span class="b mute">（数据完整保留，只是不在界面上显示）</span>' +
+          "</summary><ul>" + rows + "</ul>" +
+          "取消隐藏：在项目目录下删掉 <code>.researchflow/internal</code>，" +
+          "或运行 <code>python tools/mark_project_internal.py --unmark &lt;项目名&gt;</code>。" +
+          "下划线开头的项目要靠改名才能取消。</details>";
+      })()
+    : "";
+
+  if (!ps.length && !S.projectsErr) {
+    h += emptyBox("还没有研究项目",
+      "项目是数据与成果的容器。先在下面创建一个，再去「新建研究」提交研究需求。" +
+      (nInternal ? "（另有 " + nInternal + " 个内部项目未列出。）" : ""));
+  } else if (ps.length) {
+    h += '<div class="card"><div class="card-h"><h2>全部项目</h2>' +
+      '<span class="b mute">' + ps.length + " 个</span></div>" + internalNote +
+      '<div class="tbl-wrap"><table><thead><tr>' +
+      "<th>项目</th><th>已有阶段</th><th class=\"num\">数据文件</th>" +
+      "<th class=\"num\">运行数</th><th>最近更新</th><th></th></tr></thead><tbody>";
+    ps.forEach(function(p){
+      const stages = (p.stages_done || []);
+      h += "<tr><td><b>" + esc(p.name) + "</b>" +
+        (p.has_input_md ? '<div class="xsmall dim">已有 input.md</div>' : "") +
+        "</td><td>" + (stages.length
+          ? stages.map(function(s){
+              return '<span class="b mute">' + esc(s) + "</span>";
+            }).join(" ")
+          : '<span class="dim small">—</span>') + "</td>" +
+        '<td class="num">' + num(p.n_data_files, 0) + "</td>" +
+        '<td class="num">' + num(p.n_runs, 0) + "</td>" +
+        '<td class="small dim nowrap">' + esc(ago(p.updated_at)) + "</td>" +
+        '<td class="right nowrap">' +
+        '<button class="sm" data-act="pick-project" data-name="' + attr(p.name) +
+        '">上传数据</button> ' +
+        '<button class="sm pri" data-act="start-in-project" data-name="' +
+        attr(p.name) + '">新建研究</button> ' +
+        '<button class="sm" data-act="open-results" data-name="' + attr(p.name) +
+        '">成果</button></td></tr>';
+    });
+    h += "</tbody></table></div></div>";
+  }
+  return h;
+}
+
+/* =====================================================================
+   页面三：新建研究
+   ===================================================================== */
+
+function vNew(){
+  let h = h1("新建研究",
+    "描述研究问题、上传原始数据，系统会先生成一份可审核的方案；方案确认之前不会执行任何分析。");
+
+  if (!S.planMeta && !S.limits) return h + loadingBox(4);
+
+  const ps = asList("projects", S.projects);
+  if (!ps.length) {
+    return h + emptyBox("请先创建一个研究项目",
+      "项目用于隔离数据、运行记录与成果。创建之后再回到这一页提交需求。",
+      '<button class="pri" data-act="go" data-view="projects">去创建项目</button>');
+  }
+
+  h += "<h2>1 · 选择项目</h2>";
+  h += '<div class="card"><div class="row">' +
+    '<select id="f-project" style="max-width:360px">' +
+    '<option value="">— 请选择 —</option>';
+  ps.forEach(function(p){
+    h += '<option value="' + attr(p.name) + '"' +
+      (S.curProject === p.name ? " selected" : "") + ">" + esc(p.name) + "</option>";
+  });
+  h += "</select>" +
+    '<span class="hint">数据、运行与成果都归属这个项目。</span></div></div>';
+
+  /* BTC 演示案例。这一段是**操作入口**，不是结果展示：
+     它做两件事 —— 把 rf_case/btc_input.csv 真实上传进当前项目，
+     把需求文本填进输入框。数据、需求、方案、执行、成果都会是
+     这次运行真跑出来的，页面上不预置任何数值。 */
+  const bc = S.btcCase;
+  h += '<div class="card flat tight mt"><div class="row">' +
+    '<div><b>BTC 参数拟合演示案例</b>' +
+    '<div class="hint">突破曲线反演流速 v 与弥散系数 D 的完整闭环：' +
+    '真实上传数据 → 生成方案 → 确认后执行 → 交付参数结果表、拟合曲线与研究报告。' +
+    '</div></div><span class="spacer"></span>' +
+    '<button data-act="seed-btc"' + (S.btcBusy ? " disabled" : "") + ">" +
+    (S.btcBusy ? esc(S.btcBusy) : "载入演示数据与需求") + "</button></div>";
+  if (bc) {
+    if (bc.available === false) {
+      h += '<div class="warn-box mt">' + esc(bc.note || "案例数据不可用") + "</div>";
+    } else {
+      h += '<div class="xsmall dim mt">案例数据：<span class="mono-sm">' +
+        esc(bc.case_dir + "/" + bc.csv_name) + "</span>（" +
+        num(bc.csv_rows, 0) + " 行 · " + esc(bc.csv_columns) + " · " +
+        bytes(bc.csv_bytes) + "）· <b>合成数据</b>" +
+        "<br>预期路径：上传 " + esc(bc.csv_name) + " → 方案确认（不执行）→ " +
+        "任务执行（Engineer 调用工具 btc_fit）→ 成果交付（v、D、RMSE、R² 与拟合曲线）。" +
+        "</div>";
+    }
+    if (S.btcSeeded) {
+      h += '<div class="warn-box mt" style="border-color:#16A34A;background:#F0FDF4">' +
+        esc(S.btcSeeded) + "</div>";
+    }
+  }
+  h += "</div>";
+
+  // 数据上传
+  const lim = S.limits || {};
+  h += "<h2>2 · 上传原始实验数据</h2>";
+  h += '<div class="card">';
+  if (!S.curProject) {
+    h += '<div class="hint">先选择项目，然后可以上传数据。</div>';
+  } else {
+    h += '<div class="drop" id="drop">' +
+      '<div class="ic">' + icon("up") + "</div>" +
+      "<b>把数据文件拖到这里，或点击选择</b>" +
+      '<div class="hint mt">允许：' + esc((lim.allowed_suffixes || []).join(" ")) +
+      "<br>单个文件 ≤ " + esc(bytes(lim.max_file_bytes)) +
+      "，合计 ≤ " + esc(bytes(lim.max_total_bytes)) +
+      "，最多 " + esc(num(lim.max_files, 0)) + " 个</div>" +
+      '<div class="mt"><button class="pri" data-act="pick-files">' + icon("plus") +
+      "选择文件</button></div>" +
+      '<input type="file" id="file-input" multiple style="display:none"></div>';
+
+    const us = asList("uploads", S.uploads);
+    if (S.uploadsErr) {
+      h += '<div class="mt">' + errBox(S.uploadsErr, "reload-uploads") + "</div>";
+    } else if (!us.length) {
+      h += '<div class="hint mt">这个项目还没有数据文件。' +
+        "不传数据也可以跑（纯文献或纯方法类研究），但依赖数据的分析会被跳过。</div>";
+    } else {
+      h += '<div class="mt"><div class="row"><b class="small">已上传 ' + us.length +
+        " 个文件</b><span class=\"spacer\"></span>" +
+        '<span class="hint">点击文件名可在右侧预览</span></div>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>文件名</th>' +
+        '<th class="num">大小</th><th>修改时间</th><th></th></tr></thead><tbody>';
+      us.forEach(function(f){
+        h += '<tr><td class="mono-sm">' + esc(f.filename) + "</td>" +
+          '<td class="num">' + esc(bytes(f.size)) + "</td>" +
+          '<td class="small dim nowrap">' + esc(f.modified_iso || "—") + "</td>" +
+          '<td class="right"><button class="sm" data-act="preview" data-file="' +
+          attr(f.rel_path || f.filename) + '" data-name="' + attr(f.filename) +
+          '">预览</button></td></tr>';
+      });
+      h += "</tbody></table></div>";
+      const pv = S.uploadPreview;
+      if (pv) {
+        h += '<div class="mt card flat tight"><div class="row"><b class="small">' +
+          esc(pv.filename) + "</b><span class=\"spacer\"></span>" +
+          '<button class="sm ghost" data-act="close-preview">关闭</button></div>';
+        if (pv.ok === false || pv.error) {
+          h += '<div class="warn-box mt">无法预览：' +
+            esc(pv.error || "解析失败") +
+            '<div class="xsmall mt">文件已保存，只是这个格式前端解析不了 —— ' +
+            '这不影响分析流程。</div></div>';
+        } else if (pv.columns && pv.rows) {
+          h += '<div class="xsmall dim mt">' + num(pv.n_rows, 0) + " 行 × " +
+            num(pv.columns.length, 0) + " 列" +
+            (pv.truncated ? "（只显示前若干行）" : "") + "</div>" +
+            '<div class="tbl-wrap mt"><table><thead><tr>';
+          pv.columns.forEach(function(c){ h += "<th>" + esc(c) + "</th>"; });
+          h += "</tr></thead><tbody>";
+          pv.rows.slice(0, 12).forEach(function(r){
+            h += "<tr>";
+            pv.columns.forEach(function(c){ h += "<td>" + esc(r[c]) + "</td>"; });
+            h += "</tr>";
+          });
+          h += "</tbody></table></div>";
+        } else if (pv.text !== undefined) {
+          h += "<pre>" + esc(String(pv.text).slice(0, 2200)) + "</pre>";
+        }
+        h += "</div>";
+      }
+    }
+    if (S.upBusy) h += '<div class="hint mt">' + esc(S.upBusy) + "</div>";
+  }
+  h += "</div>";
+
+  // 研究需求
+  const meta = S.planMeta || {};
+  h += "<h2>3 · 研究需求</h2>";
+  h += '<div class="card">' +
+    '<div class="field"><label for="f-req">研究问题与任务描述 <span style="color:#DC2626">*</span></label>' +
+    /* 内容从 S.briefText 回填：载入演示案例时需求文本会先落到状态里，
+       而 vNew 是每次 render 重建 DOM 的 —— 不在这里回填的话，
+       任何一次重渲染（比如切一下项目）都会把已填好的需求清空，
+       用户只会看到"我刚填的东西没了"。 */
+    '<textarea id="f-req" placeholder="例如：根据三口监测井 200 天的示踪剂突破曲线，' +
+    '反演一维对流弥散参数（流速与弥散度），并给出参数的不确定度与拟合优度。' +
+    '请说明数据来源与已知的边界条件。">' + esc(S.briefText || "") + "</textarea>" +
+    '<div class="hint">这一段会作为 Planner 的输入，也是后续所有 Agent 的共同上下文。' +
+    "写清「要回答什么」「有什么数据」「边界条件」能显著提高方案质量。</div></div>";
+
+  h += '<div class="field"><label>期望产出</label><div class="row">';
+  (meta.deliverables || []).forEach(function(d){
+    const on = S.deliverables[d.key] !== undefined ? S.deliverables[d.key] : !!d.default;
+    h += '<label class="check" style="margin:0"><input type="checkbox" data-deliv="' +
+      attr(d.key) + '"' + (on ? " checked" : "") + "><span>" + inline(d.label) +
+      "</span></label>";
+  });
+  h += "</div></div>";
+
+  /* 编排模式收进「高级设置」。
+     原来的位置让它看起来像一个必答项，而默认值对绝大多数任务是合适的；
+     真正需要切换的是要对照三份模板结构的人（见高级管理 → 编排模式）。
+     收起来但**不隐藏信息**：当前生效的模式仍然写在标题行上。 */
+  h += '<details class="mt"' + (S.advOpen ? " open" : "") + ' id="adv-settings">' +
+    "<summary>高级设置（编排模式）<span class=\"hint\">当前：" +
+    esc(workflowLabel(S.workflow)) + "</span></summary>" +
+    '<div class="field mt"><label for="f-wf">编排模式</label>' +
+    '<select id="f-wf">';
+  (meta.workflows || []).forEach(function(w){
+    h += '<option value="' + attr(w) + '"' +
+      (S.workflow === w ? " selected" : "") + ">" + esc(workflowLabel(w)) + "</option>";
+  });
+  h += "</select>" +
+    '<div class="hint">三份模板结构不同（节点数、条件路由、返工规则），' +
+    '差别可以在「高级管理 → 编排模式」里逐项对照。' +
+    '不切换则用默认的动态多智能体（条件路由 + 有界返工）。</div></div></details>';
+  h += "</div>";
+
+  // 执行授权
+  const ex = meta.execution || {};
+  h += "<h2>4 · 执行授权</h2>";
+  h += '<div class="card">';
+  if (ex.is_sandbox === false) {
+    h += '<div class="warn-box"><b>本机执行，不是沙箱</b><br>' +
+      inline(ex.note || "") +
+      "<ul style='margin:8px 0 0;padding-left:20px'>" +
+      (ex.constraints || []).map(function(c){ return "<li>" + esc(c) + "</li>"; }).join("") +
+      "</ul></div>";
+  }
+  h += '<div class="mt"><label class="check"><input type="checkbox" id="f-code"' +
+    (S.allowCode ? " checked" : "") + "><span><b>允许执行分析代码</b>" +
+    "（默认关闭）</span></label>" +
+    '<div class="hint">关闭时：需要执行代码的节点会被条件路由跳过，' +
+    "流程仍然跑完，但不会有数值结果与图表。开启后代码以当前用户权限在本机运行，" +
+    "执行前会做确定性静态检查（拦截进程/网络/删除类调用），但那只是降低风险。" +
+    "</div></div>";
+  if (S.allowCode) {
+    h += '<div class="mt"><label class="check"><input type="checkbox" id="f-risk"' +
+      (S.riskAck ? " checked" : "") + "><span><b>我已阅读并理解上述风险</b>" +
+      "（服务端要求显式确认，否则拒绝授权）</span></label></div>";
+  }
+  h += "</div>";
+
+  h += '<div class="card"><div class="row">' +
+    '<button class="pri" data-act="gen-plan"' + (S.planBusy ? " disabled" : "") + ">" +
+    icon("play") + (S.planBusy ? esc(S.planBusy) : "生成研究方案") + "</button>" +
+    '<span class="hint">生成方案<b>不执行任何分析</b>。方案会先给你确认，' +
+    "你可以在确认页修改、重新生成或取消。</span></div></div>";
+  return h;
+}
+
+function workflowLabel(w){
+  return {dynamic_multi_agent:"动态多智能体（条件路由 + 有界返工）",
+          static_multi_agent:"静态多智能体（固定 DAG，无返工）",
+          single_agent:"单智能体基线（一个 Agent 完成全部阶段）"}[w] || w;
+}
+
+/* =====================================================================
+   页面四：研究方案确认（HITL 闸门）
+   ===================================================================== */
+
+function vPlan(){
+  let h = h1("研究方案确认",
+    "这是执行之前的最后一道人工闸门。计划已经生成，但还没有任何业务 Agent 运行过。");
+  const pl = S.plan;
+  if (!pl) {
+    if (S.planErr) return h + errBox(S.planErr);
+    return h + loadingBox(4);
+  }
+  const rec = pl.record || {};
+  const sum = pl.summary || {};
+  const val = pl.validation || {};
+  const st = rec.status || "";
+
+  h += '<div class="card"><div class="row">' +
+    badge(PLAN_STATE, st) +
+    '<span class="b mute">' + esc(rec.workflow || "") + "</span>" +
+    '<span class="b ' + (sum.source === "planner" ? "brand" : "mute") + '">计划来源 ' +
+      esc(sum.source || "—") + "</span>" +
+    '<span class="b mute">版本 ' + num(rec.current_version, 0) + "</span>" +
+    '<span class="spacer"></span>' +
+    '<span class="mono-sm">' + esc(rec.plan_id || "") + "</span></div>" +
+    '<div class="hint mt">需求原文：' + esc(String(rec.requirement || "").slice(0, 300)) +
+    "</div></div>";
+
+  // 校验结果
+  h += '<div class="card"><div class="card-h"><h2>方案校验</h2>' +
+    '<span class="spacer"></span>' +
+    (val.passed
+      ? '<span class="b ok"><span class="dot"></span>可以执行</span>'
+      : '<span class="b err"><span class="dot"></span>存在阻断问题</span>') + "</div>";
+  if (val.n_errors || val.n_warnings) {
+    h += '<div class="row tight"><span class="b err">' + num(val.n_errors, 0) +
+      ' 个错误</span><span class="b warn">' + num(val.n_warnings, 0) +
+      " 个提醒</span></div>";
+  }
+  (val.issues || []).forEach(function(i){
+    const kind = i.severity === "error" ? "err-box" : "warn-box";
+    h += '<div class="' + kind + ' mt"><b>' + esc(i.severity === "error" ? "错误" : "提醒") +
+      " · " + esc(i.code || "") + "</b><br>" + esc(i.message || "") +
+      (i.hint ? '<div class="xsmall mt">' + esc(i.hint) + "</div>" : "") + "</div>";
+  });
+  if (!(val.issues || []).length) {
+    h += '<div class="ok-box">五项校验全部通过：计划无环、Agent 全部已注册、' +
+      "产物声明完整、预算可用、执行权限与计划一致。</div>";
+  }
+  h += "</div>";
+
+  // 方案摘要
+  h += '<div class="card"><div class="card-h"><h2>任务拆解</h2>' +
+    '<span class="spacer"></span>' +
+    '<span class="b mute">' + num(sum.n_nodes, 0) + " 节点</span>" +
+    '<span class="b mute">' + num(sum.n_agent_nodes, 0) + " Agent 节点</span>" +
+    '<span class="b mute">' + num(sum.n_condition_nodes, 0) + " 条件节点</span>" +
+    '<span class="b ' + ((sum.feedback || []).length ? "brand" : "mute") + '">' +
+      (sum.feedback || []).length + " 返工规则</span></div>";
+
+  (sum.phases || []).forEach(function(ph){
+    h += '<h3>' + inline(ph.label) + ' <span class="xsmall dim">' + inline(ph.purpose) +
+      "</span></h3>";
+    h += '<div class="grid g2">';
+    (ph.nodes || []).forEach(function(n){
+      h += nodeCard(n);
+    });
+    h += "</div>";
+  });
+  if ((sum.control_nodes || []).length) {
+    h += '<h3>控制节点 <span class="xsmall dim">条件路由用的判断点</span></h3>' +
+      '<div class="grid g2">';
+    sum.control_nodes.forEach(function(n){ h += nodeCard(n); });
+    h += "</div>";
+  }
+  if ((sum.feedback || []).length) {
+    h += "<h3>返工规则</h3>";
+    sum.feedback.forEach(function(f){
+      h += '<div class="node wait"><div><div class="nid">' + esc(f.from_node) +
+        " → " + esc(f.to_node) + "</div>" +
+        '<div class="kind">结论为 ' + esc((f.on_verdicts || []).join("/")) +
+        " 时回退重做，最多 " + num(f.max_iterations, 0) + " 次</div></div></div>";
+    });
+  }
+  h += "</div>";
+
+  // 参与的 Agent
+  h += '<div class="card"><div class="card-h"><h2>参与的 Agent</h2>' +
+    '<span class="b mute">' + num((sum.agents || []).length, 0) + "</span></div>" +
+    '<div class="grid g3">';
+  (sum.agents || []).forEach(function(a){
+    h += '<div class="node ' + (a.executes_code ? "run" : "wait") + '"><div>' +
+      '<div class="nid">' + esc(a.name || a.agent_id) + "</div>" +
+      '<div class="kind">' + esc(a.agent_id) + " · " +
+      (a.executes_code ? "会执行代码" : "不执行代码") + "</div></div></div>";
+  });
+  h += "</div></div>";
+
+  // 操作
+  const canAct = st === "pending_approval" || st === "draft" || st === "rejected";
+  h += '<div class="card"><div class="card-h"><h2>你的决定</h2></div>';
+  if (!canAct) {
+    h += '<div class="info-box">这个方案当前状态是「' +
+      esc((PLAN_STATE[st] || [st])[0]) + "」，不能再确认或驳回。" +
+      (pl.run ? '它对应的运行是 <span class="mono-sm">' + esc(pl.run.run_id) +
+        "</span>（" + esc(pl.run.status) + "）。" : "") + "</div>";
+  } else {
+    h += '<div class="row"><button class="pri" data-act="approve-plan"' +
+      (S.planBusy ? " disabled" : "") + ">" + icon("check") +
+      (S.planBusy ? esc(S.planBusy) : "确认并开始执行") + "</button>" +
+      '<button data-act="revise-plan"' + (S.planBusy ? " disabled" : "") + ">" +
+      "修改研究方案</button>" +
+      '<button data-act="regen-plan"' + (S.planBusy ? " disabled" : "") + ">" +
+      icon("refresh") + "重新生成方案</button>" +
+      '<button class="danger" data-act="cancel-plan"' + (S.planBusy ? " disabled" : "") +
+      ">" + icon("x") + "取消研究任务</button></div>";
+
+    if (S.allowCode && !S.riskAck) {
+      h += '<div class="warn-box mt">你选择了允许执行代码，但还没有确认风险说明。' +
+        '请回到「新建研究」勾选风险确认，或在下面补勾。</div>' +
+        '<label class="check mt"><input type="checkbox" data-act="ack-risk">' +
+        "<span>我已阅读并理解风险说明</span></label>";
+    }
+    h += '<div class="hint mt">确认后：系统会按这份计划执行全部业务 Agent。' +
+      "代码执行" + (S.allowCode ? "<b>已授权</b>" : "<b>未授权</b>") +
+      "，未授权时依赖代码的节点会被跳过而不是伪造结果。</div>";
+  }
+  h += "</div>";
+
+  // 版本历史
+  if ((rec.revisions || []).length) {
+    h += '<div class="card"><div class="card-h"><h2>版本与决策记录</h2>' +
+      '<span class="b mute">' + rec.revisions.length + " 条</span></div>" +
+      '<div class="tbl-wrap"><table><thead><tr><th>版本</th><th>动作</th>' +
+      "<th>执行者</th><th>时间</th><th>说明</th></tr></thead><tbody>";
+    rec.revisions.slice().reverse().forEach(function(r){
+      h += "<tr><td>v" + num(r.version, 0) + "</td><td>" + esc(r.action) + "</td>" +
+        '<td class="small">' + esc(r.actor || "") + "</td>" +
+        '<td class="small dim nowrap">' + esc(ts(r.at)) + "</td>" +
+        '<td class="small">' + esc(r.note || "") + "</td></tr>";
+    });
+    h += "</tbody></table></div></div>";
+  }
+  return h;
+}
+
+function nodeCard(n){
+  const s = NODE_STATE[n.status] || ["未知","wait"];
+  const cls = {done:"done", run:"run", fail:"fail", skip:"skip", wait:"wait"}[s[1]] || "wait";
+  let meta = [];
+  if (n.agent_id) meta.push(n.agent_id);
+  if (n.kind && n.kind !== "agent") meta.push(n.kind);
+  if (n.layer !== undefined && n.layer !== null) meta.push("第 " + n.layer + " 层");
+  if ((n.depends_on || []).length) meta.push("依赖 " + n.depends_on.join("、"));
+  return '<div class="node ' + cls + '"><div style="min-width:0">' +
+    '<div class="nid">' + esc(n.title || n.node_id) + " " +
+      badge(NODE_STATE, n.status) + "</div>" +
+    '<div class="kind">' + esc(n.node_id) + (meta.length ? " · " + esc(meta.join(" · ")) : "") +
+    "</div>" +
+    (n.skipped_reason ? '<div class="xsmall" style="color:#D97706">跳过原因：' +
+      esc(n.skipped_reason) + "</div>" : "") +
+    "</div></div>";
+}
+
+/* =====================================================================
+   页面五：任务中心
+   ===================================================================== */
+
+function vTasks(){
+  let h = h1("任务中心",
+    "每条运行都有阶段时间轴、节点状态与事件流。状态以真实执行记录为准。");
+
+  const runs = asList("runs", S.runs);
+  if (S.runsErr && !runs.length) return h + errBox(S.runsErr, "reload-runs");
+  if (!runs.length) {
+    return h + emptyBox("还没有任务", "在「新建研究」提交需求并确认方案后，任务会出现在这里。",
+      '<button class="pri" data-act="go" data-view="new">' + icon("plus") +
+      "新建研究</button>");
+  }
+
+  // 左右布局：左边列表，右边详情
+  h += '<div class="split"><div>';
+
+  h += '<div class="card tight"><div class="row"><b class="small">全部运行</b>' +
+    '<span class="b mute">' + runs.length + "</span>" +
+    '<span class="spacer"></span><button class="sm" data-act="reload-runs">' +
+    icon("refresh") + "刷新</button></div></div>";
+  runs.forEach(function(r){
+    const sel = r.run_id === S.cur;
+    let st = badge(RUN_STATE, r.status);
+    if (r.orphaned) st = '<span class="b warn"><span class="dot"></span>已中断，可以续跑</span>';
+    h += '<div class="card tight" style="cursor:pointer' +
+      (sel ? ";border-color:#2563EB;background:#EFF4FF" : "") + '" data-act="sel-run" ' +
+      'data-run="' + attr(r.run_id) + '" data-proj="' + attr(r.project || "") + '">' +
+      '<div class="row tight"><span class="mono-sm">' + esc(r.run_id) + "</span>" +
+      '<span class="spacer"></span>' + st + "</div>" +
+      '<div class="row tight mt"><span class="small dim">' + esc(r.project || "") +
+      "</span><span class=\"spacer\"></span>" +
+      '<span class="xsmall dim">' + esc(num(r.n_nodes, 0)) + " 节点 · " +
+      esc(ago(r.updated_at)) + "</span></div></div>";
+  });
+
+  h += "</div><div>";
+  if (!S.cur) {
+    h += emptyBox("选择左侧的一条运行", "详情包含阶段时间轴、节点状态、事件流与操作按钮。");
+  } else if (S.runErr) {
+    h += errBox(S.runErr, "reload-run");
+  } else if (!S.runData) {
+    h += loadingBox(5);
+  } else {
+    h += runDetail();
+  }
+  h += "</div></div>";
+  return h;
+}
+
+function runDetail(){
+  const d = S.runData;
+  const meta = d.meta || {};
+  const proj = meta.project || "";
+  let h = "";
+
+  // 阶段时间轴：来自后端投影，前端不写死流水线
+  const ph = S.runPhases;
+  h += '<div class="card"><div class="card-h"><h2>阶段进度</h2>' +
+    '<span class="spacer"></span>';
+  if (d.orphaned) {
+    h += '<span class="b warn"><span class="dot"></span>已中断，可以续跑</span>';
+  } else {
+    h += badge(RUN_STATE, d.status);
+  }
+  h += "</div>";
+
+  if (!ph || !ph.phases) {
+    h += '<div class="hint">还没有阶段投影（运行可能刚开始，或者计划快照还没落盘）。</div>';
+  } else {
+    h += '<div class="tl">';
+    ph.phases.forEach(function(p){
+      const counts = {completed:0, failed:0, skipped:0, running:0, pending:0};
+      let act = false, fail = false, allDone = true;
+      (p.nodes || []).forEach(function(n){
+        const k = counts[n.status] === undefined ? "pending" : n.status;
+        counts[k] = (counts[k] || 0) + 1;
+        if (n.status === "running") act = true;
+        if (n.status === "failed") fail = true;
+        if (["completed","skipped","failed"].indexOf(n.status) < 0) allDone = false;
+      });
+      const cls = fail ? "fail" : (act ? "act" : (allDone ? "done" : ""));
+      const n = (p.nodes || []).length;
+      h += '<div class="st ' + cls + '"><div class="bar"></div>' +
+        '<div class="nm">' + inline(p.label) + "</div>" +
+        '<div class="mt">' + n + " 个节点" +
+        (counts.completed ? " · 完成 " + counts.completed : "") +
+        (counts.skipped ? " · 跳过 " + counts.skipped : "") +
+        (counts.failed ? " · 失败 " + counts.failed : "") +
+        (act ? " · 执行中" : "") + "</div></div>";
+    });
+    h += "</div>";
+    if ((ph.control_nodes || []).length) {
+      h += '<div class="hint mt">控制节点：' +
+        ph.control_nodes.map(function(n){
+          return esc(n.node_id) + "（" + esc(n.status) + "）";
+        }).join("、") + "</div>";
+    }
+    if (ph.note) h += '<div class="hint mt">' + inline(ph.note) + "</div>";
+  }
+  h += "</div>";
+
+  // 基本信息
+  const b = d.budget || {};
+  h += '<div class="card"><div class="card-h"><h2>运行概览</h2>' +
+    '<span class="spacer"></span><span class="mono-sm">' + esc(d.run_id) + "</span></div>" +
+    '<div class="grid g4">' +
+    kpi("项目", proj || "—", "", "") +
+    kpi("节点数", (d.meta && d.meta.options && d.meta.options.workflow) ?
+        num((S.runPhases && S.runPhases.n_nodes) || (d.plan ? d.plan.nodes.length : 0), 0) : "—",
+        "个", "") +
+    kpi("LLM 调用", num(d.n_llm_calls, 0), "次", "") +
+    kpi("Token", num(b.tokens_used, 0), "", b.cost_complete === false ?
+        "含未计价调用 → 成本未知" : "全部调用已计价") +
+    "</div>";
+
+  if (b.cost_complete === false) {
+    h += '<div class="warn-box mt"><b>成本不可用</b>：本次运行有 ' +
+      num(b.unpriced_calls, 0) + " 次调用没有可靠单价。" +
+      '按「缺少可靠价格信息一律标记为未知」的要求，这里<b>不给成本数字</b> —— ' +
+      '把未知当 0 会让预算闸门形同虚设。</div>';
+  } else if (b.cost_used_usd) {
+    h += '<div class="hint mt">成本 ' + esc(num(b.cost_used_usd, 4)) + " USD（全部调用已计价）</div>";
+  }
+  h += "</div>";
+
+  // 计划来源：回退必须可见
+  if (meta.plan_source === "template") {
+    h += '<div class="warn-box mt"><b>本次用的是模板计划，不是 Planner 生成的。</b><br>' +
+      "说明 Planner 那一步失败了（输出解析不了、指了不存在的 Agent、或造了环），" +
+      '系统回退到静态模板以保证任务能跑完。回退是静默降级的一种，' +
+      '所以必须在这里显式告诉你。</div>';
+  }
+
+  // 事件流（技术细节收在折叠里）
+  h += '<details class="card"><summary style="cursor:pointer;font-weight:600;font-size:14px">' +
+    "事件流（" + num(d.n_events, 0) + " 条，属技术明细）</summary>" +
+    '<div class="tbl-wrap mt"><table><thead><tr><th class="num">seq</th>' +
+    "<th>类型</th><th>节点</th><th>说明</th></tr></thead><tbody>";
+  (d.events || []).slice(-60).reverse().forEach(function(e){
+    h += '<tr><td class="num xsmall">' + esc(e.seq) + "</td>" +
+      '<td class="xsmall mono-sm">' + esc(e.type || e.event || "") + "</td>" +
+      '<td class="xsmall">' + esc(e.node_id || "") + "</td>" +
+      '<td class="small">' + esc(String(e.message || "").slice(0, 160)) + "</td></tr>";
+  });
+  h += "</tbody></table></div></details>";
+
+  /* 专业工具调用：这次运行真的调用过哪些工具。
+     数据来自编排器在节点结束时登记的 StepRecord.tool_calls
+     （Agent 自己写进 usage 的内容），接口原样返回，前端不做推断。 */
+  const tcs = d.tool_calls || [];
+  if (tcs.length) {
+    h += '<div class="card"><div class="card-h"><h2>工具调用</h2>' +
+      '<span class="spacer"></span><span class="b mute">' + tcs.length + " 次</span></div>" +
+      '<div class="tbl-wrap"><table><thead><tr><th>工具</th><th>节点</th>' +
+      "<th>状态</th><th>耗时</th><th>说明</th></tr></thead><tbody>";
+    tcs.forEach(function(t){
+      const ok = t.ok === false ? '<span class="b err">失败</span>'
+                                : '<span class="b ok">成功</span>';
+      h += '<tr><td class="mono-sm">' + esc(t.label || t.tool_id || "") + "</td>" +
+        '<td class="mono-sm xsmall">' + esc(t.node_id || "") + "</td>" +
+        "<td>" + (t.ok === undefined ? '<span class="b mute">—</span>' : ok) + "</td>" +
+        '<td class="num xsmall">' +
+        (t.seconds === undefined ? "—" : esc(num(t.seconds, 2)) + " s") + "</td>" +
+        '<td class="small">' + esc(String(t.detail || t.summary || "").slice(0, 200)) +
+        (t.error ? '<div class="xsmall" style="color:#DC2626">' +
+          esc(String(t.error).slice(0, 200)) + "</div>" : "") +
+        "</td></tr>";
+    });
+    h += "</tbody></table></div>" +
+      '<div class="hint mt">这些是**真的执行过的**专业分析工具（不是模型自述）：' +
+      "每个工具的完整执行记录（命令行、退出码、耗时、产物 SHA-256）写进它自己的" +
+      "处理记录文件，可在产物目录里逐条核对。</div></div>";
+  }
+
+  /* 审核与返工：谁审的、结论是什么、返工回到哪个节点、最终是否放行。
+     数据全部来自运行记录（context.reviews + result.quality_gate），
+     没有一条是前端推断的。 */
+  const rv = d.review || {};
+  const rg = d.result && d.result.quality_gate;
+  const rvKeys = Object.keys(rv);
+  if (rvKeys.length || rg) {
+    h += '<div class="card"><div class="card-h"><h2>审核与返工</h2>' +
+      '<span class="spacer"></span>';
+    if (rg) {
+      h += rg.passed === false
+        ? '<span class="b err"><span class="dot"></span>质量未通过，未放行</span>'
+        : '<span class="b ok"><span class="dot"></span>质量检查通过</span>';
+    }
+    h += "</div>";
+
+    if (rg) {
+      h += '<div class="tbl-wrap"><table><tbody>';
+      h += "<tr><td>返工次数</td><td>" + esc(num(rg.rounds, 0)) + " / " +
+        esc(num(rg.max_rounds, 0)) + "</td></tr>";
+      h += "<tr><td>已解决</td><td>" + (rg.resolved ? "是" : "<b>否</b>") + "</td></tr>";
+      h += "<tr><td>是否放行</td><td>" +
+        (rg.passed ? "放行" : "<b style='color:#DC2626'>未放行（不得交付错误报告）</b>") +
+        "</td></tr>";
+      if (rg.reason) {
+        h += "<tr><td>说明</td><td>" + esc(rg.reason) + "</td></tr>";
+      }
+      if (rg.events && rg.events.length) {
+        h += "<tr><td>返工轨迹</td><td>" +
+          rg.events.map(function(e){
+            return '<div class="xsmall">第 ' + esc(num(e.round, 0)) + " 轮：" +
+              esc(e.from_node || "") + " → <b>" + esc(e.target_node || "") +
+              "</b>（" + esc(e.reason || "") + "）</div>";
+          }).join("") + "</td></tr>";
+      }
+      h += "</tbody></table></div>";
+    }
+
+    if (rvKeys.length) {
+      h += '<h3 class="mt">审核结论</h3>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>节点</th><th>结论</th>' +
+        "<th>问题数</th><th>返工目标</th><th>确定性检查</th></tr></thead><tbody>";
+      rvKeys.forEach(function(k){
+        const v = rv[k] || {};
+        const det = v.deterministic || {};
+        h += '<tr><td class="mono-sm">' + esc(k) + "</td>" +
+          "<td>" + badge({pass:["通过","ok"], revise:["需返工","warn"],
+                          fail:["不通过","err"]}, v.verdict) + "</td>" +
+          '<td class="num">' + esc(num((v.issues || []).length, 0)) + "</td>" +
+          "<td>" + ((v.reroute_targets && v.reroute_targets.length)
+            ? esc(v.reroute_targets.join("、")) : '<span class="dim">—</span>') + "</td>" +
+          '<td class="small">' + (det.n_checks === undefined ? "—"
+            : esc(num(det.n_failed, 0)) + " / " + esc(num(det.n_checks, 0)) +
+              " 项未通过") + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+    }
+    h += '<div class="hint mt">确定性检查（产物存在性、引用编号、代码执行状态、' +
+      "图表文件、结论可追溯性、关键数值与计算结果一致性）先跑，模型意见在后；" +
+      "确定性检查未通过时模型不能判 pass。" +
+      "返工目标按问题类型定位：计算错误 → Engineer，" +
+      "分析结论错误 → Analyst，报告数值错误 → Writer；" +
+      "返工次数用尽仍未解决时标记为质量未通过，不生成可以直接交付的报告。</div></div>";
+  }
+
+  // 操作
+  h += '<div class="card"><div class="card-h"><h2>操作</h2></div><div class="row">';
+  const live = ["running","ready","retrying","pending","waiting_approval"].indexOf(d.status) >= 0;
+  if (live) {
+    h += '<button class="danger" data-act="cancel-run">' + icon("x") +
+      "请求取消</button>" +
+      '<span class="hint">取消是<b>协作式</b>的：在当前节点结束后生效，' +
+      "不会强杀正在执行的代码。</span>";
+  } else {
+    h += '<span class="hint">这条运行已结束，没有可执行的操作。</span>';
+  }
+  h += "</div>";
+  if (d.status === "failed" || d.orphaned) {
+    h += '<div class="mt"><button data-act="resume-run">' + icon("refresh") +
+      "从断点续跑（先检查）</button>" +
+      '<div class="hint mt" id="resume-note"></div>' +
+      '<div class="hint">续跑会创建<b>一条新的运行</b>，已完成的节点不重跑，' +
+      "产物复用上一次的结果。原运行的记录会保留。</div></div>";
+  }
+  h += "</div>";
+
+  // 产物摘要
+  const as = d.artifacts_summary || {};
+  const keys = Object.keys(as);
+  if (keys.length) {
+    h += '<div class="card"><div class="card-h"><h2>本次产出的产物</h2>' +
+      '<span class="b mute">' + keys.length + "</span></div>" +
+      '<div class="grid g3">';
+    keys.forEach(function(k){
+      h += '<div class="node wait"><div><div class="nid">' + esc(k) + "</div>" +
+        '<div class="kind">' + esc(typeof as[k] === "number" ? as[k] + " 字符" : as[k]) +
+        "</div></div></div>";
+    });
+    h += "</div>" +
+      '<div class="hint mt">产物正文不塞进这个响应（论文动辄几万字符会让页面卡住），' +
+      "到「研究成果」页按项目查看完整内容。</div></div>";
+  }
+  return h;
+}
+
+/* =====================================================================
+   页面六：研究成果 + 证据溯源
+   ===================================================================== */
+
+/* ---------- 核心成果：从产物里读回本次运行的关键数值 ----------
+ *
+ * 这里**只解析 `metrics.csv` / `parameters.csv`**（本次运行落盘的原始产物），
+ * 不请求任何接口来"顺便算一个"。原因：成果页展示的数必须就是用户
+ * 下载到的那份文件里的数。如果这里另调一个接口取数，两份数据源一旦
+ * 不同步（例如 run 中途落盘），页面上显示的数字与文件里的不一致，
+ * 而这种不一致没人能发现。
+ *
+ * 图片走 `/download?rel_path=`，与"全部产物"里的下载是同一个接口，
+ * 所以图上显示的和下载下来的一定是同一个文件。
+ */
+function parseCsvLoose(text){
+  const lines = String(text || "").split(/\r?\n/).filter(function(l){
+    return l.trim().length;
+  });
+  if (!lines.length) return [];
+  const head = lines[0].split(",").map(function(s){ return s.trim(); });
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cells = lines[i].split(",");
+    const row = {};
+    head.forEach(function(k, j){ row[k] = (cells[j] === undefined ? "" : cells[j].trim()); });
+    out.push(row);
+  }
+  return out;
+}
+
+function coreResultsCard(arts){
+  const list = arts || [];
+  const metricsArt = list.filter(function(a){
+    return /(^|\/)metrics\.csv$/.test(a.rel_path || "");
+  });
+  const tableArt = list.filter(function(a){
+    return /(^|\/)parameters\.csv$/.test(a.rel_path || "");
+  });
+  /* 图像只认**本次工具自己产出的**那几张（``btc_fit`` 目录下的图）。
+     不能写成"任意 .png"：一次运行里可能还有别的图（历史产物、用户上传的
+     示意图），随便挑一张显示出来，用户会把它当成自己的拟合曲线 ——
+     而它可能来自上一次运行或另一个项目。挑错图比不显示图更糟。 */
+  const plotArt = list.filter(function(a){
+    const p = a.rel_path || "";
+    return /\.(png|svg|jpg|jpeg)$/i.test(p) && /btc_fit\/[^\/]+\.(png|svg|jpg|jpeg)$/i.test(p);
+  });
+  const curveArt = list.filter(function(a){
+    return /(^|\/)fit_curve\.csv$/.test(a.rel_path || "");
+  });
+  if (!metricsArt.length && !tableArt.length) return "";
+
+  const m = metricsArt.length ? (metricsArt[metricsArt.length - 1].metrics || {}) : {};
+  const runId = metricsArt.length ? metricsArt[metricsArt.length - 1].run_id : "";
+
+  function pick(key){
+    const v = m[key];
+    if (v === null || v === undefined) return "—";
+    const x = Number(v);
+    if (!isFinite(x)) return String(v);
+    /* 有效数字按量级给：RMSE 可能是 0.0066，固定 4 位会显示成 0.0066
+       （可以），但 R²=0.9997 与 v=0.5009 用 4 位刚好；用 toPrecision(4)
+       则 0.006625 变成 0.006625（5 位）。这里按"4 位有效数字"统一，
+       与报告骨架里的写法一致。 */
+    return x.toPrecision(4).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+  }
+
+  let h = '<div class="card"><div class="card-h"><h2>核心成果</h2>' +
+    '<span class="spacer"></span>' +
+    (runId ? '<span class="mono-sm xsmall dim">' + esc(runId) + "</span>" : "") +
+    "</div>";
+  h += '<div class="grid g4">' +
+    kpi("孔隙流速 v", pick("velocity"), "m/d", "一维 ADE 反演结果") +
+    kpi("弥散系数 D", pick("dispersion"), "m²/d", "一维 ADE 反演结果") +
+    kpi("RMSE", pick("rmse"), "无量纲", "残差均方根（越小越好）") +
+    kpi("R²", m.r2 === null || m.r2 === undefined ? "无定义" : pick("r2"),
+        "无量纲", m.r2 === null || m.r2 === undefined ?
+        "全部观测值相同时 R² 无定义" : "决定系数（越接近 1 越好）") +
+    "</div>";
+
+  if (tableArt.length) {
+    const t = tableArt[tableArt.length - 1];
+    h += '<div class="mt"><h3>参数结果表' +
+      '<span class="xsmall dim"> · ' + esc(t.rel_path) + "</span></h3>" +
+      '<div class="tbl-wrap"><table><thead><tr><th>量</th><th class="num">数值</th>' +
+      '<th>单位</th></tr></thead><tbody>';
+    /* 产物索引给的是 ``preview``（截断后的文本预览），不是 ``text``。
+       写 ``text_preview``/``text`` 都取不到值 —— 那样表格会是空的，
+       而空表格看起来只像"这个文件没内容"。 */
+    parseCsvLoose(t.preview || "").forEach(function(r){
+      h += "<tr><td>" + esc(r.metric || r.name || "") + "</td>" +
+        '<td class="num mono-sm">' + esc(r.value || "") + "</td>" +
+        "<td>" + esc(r.unit || "") + "</td></tr>";
+    });
+    h += "</tbody></table></div></div>";
+  }
+
+  if (plotArt.length) {
+    const p = plotArt[plotArt.length - 1];
+    const url = API + "/projects/" + encodeURIComponent(S.curProject) +
+      "/download?rel_path=" + encodeURIComponent(p.rel_path);
+    h += '<div class="mt"><h3>拟合曲线' +
+      '<span class="xsmall dim"> · ' + esc(p.rel_path) + "</span></h3>" +
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener">' +
+      '<img alt="拟合曲线" style="max-width:100%;border:1px solid #E5E7EB;border-radius:8px" src="' +
+      esc(url) + '"></a>' +
+      '<div class="hint mt">散点为原始观测值，实线为拟合 ADE 曲线。' +
+      "图与逐点数据都在本次运行的产物目录里。</div></div>";
+  }
+
+  if (curveArt.length) {
+    const c = curveArt[curveArt.length - 1];
+    const rows = parseCsvLoose(c.preview || "");
+    if (rows.length) {
+      h += '<details class="mt"><summary style="cursor:pointer">逐点拟合数据（' +
+        num(rows.length, 0) + " 行，" + esc(c.rel_path) + "）</summary>" +
+        '<div class="tbl-wrap mt"><table><thead><tr>';
+      Object.keys(rows[0]).forEach(function(k){ h += "<th>" + esc(k) + "</th>"; });
+      h += "</tr></thead><tbody>";
+      rows.slice(0, 20).forEach(function(r){
+        h += "<tr>";
+        Object.keys(rows[0]).forEach(function(k){
+          h += '<td class="mono-sm">' + esc(r[k]) + "</td>";
+        });
+        h += "</tr>";
+      });
+      h += "</tbody></table></div>" +
+        (rows.length > 20 ? '<div class="hint">只显示前 20 行，完整数据请下载文件。</div>' : "") +
+        "</details>";
+    }
+  }
+
+  h += '<div class="hint mt">以上数值直接读自本次运行落盘的 ' +
+    "<span class=\"mono-sm\">metrics.csv</span> 与 " +
+    "<span class=\"mono-sm\">parameters.csv</span>，未做二次计算。" +
+    "如需核对，可在「全部产物」里下载同名文件。</div>";
+  h += "</div>";
+  return h;
+}
+
+function vArtifacts(){
+  let h = h1("研究成果",
+    "报告与证据并排查看：左侧是正文，右侧是每条结论的可追溯依据。");
+
+  const ps = asList("projects", S.projects);
+  h += '<div class="card tight"><div class="row">' +
+    '<label style="margin:0">项目</label>' +
+    '<select data-act="pick-results-project" style="max-width:320px">' +
+    '<option value="">— 选择项目 —</option>';
+  ps.forEach(function(p){
+    h += '<option value="' + attr(p.name) + '"' +
+      (S.curProject === p.name ? " selected" : "") + ">" + esc(p.name) + "</option>";
+  });
+  h += "</select>" +
+    '<span class="spacer"></span>' +
+    (S.curProject ? '<button class="sm" data-act="export-pkg">' + icon("down") +
+      "导出成果包</button>" + '<button class="sm" data-act="reload-artifacts">' +
+      icon("refresh") + "刷新</button>" : "") +
+    "</div></div>";
+
+  if (!S.curProject) {
+    return h + emptyBox("先选择一个项目",
+      "成果按项目归档：报告、图表、分析代码与数据都在项目目录下。");
+  }
+  if (S.artifactsErr) return h + errBox(S.artifactsErr, "reload-artifacts");
+  if (!S.artifacts) return h + loadingBox(4);
+
+  const arts = asList("artifacts", S.artifacts);
+  const groups = S.artifacts.groups || {};
+  const runs = asList("runs", S.runs).filter(function(r){ return r.project === S.curProject; });
+  if (!arts.length) {
+    return h + emptyBox("这个项目还没有产物",
+      "跑完一次研究之后，报告、图表与分析结果会出现在这里。",
+      '<button class="pri" data-act="go" data-view="new">新建研究</button>');
+  }
+
+  // 左右两栏
+  h += '<div class="split"><div>';
+
+  // 核心成果（只在本次项目确实有拟合产物时出现）
+  h += coreResultsCard(arts);
+
+  // 报告
+  h += '<div class="card"><div class="card-h"><h2>研究报告</h2>' +
+    '<span class="spacer"></span>';
+  const reports = arts.filter(isReport);
+  if (reports.length) {
+    // 没选过就自动选一份（最终稿优先），否则打开页面时左栏永远是空的，
+    // 用户得先猜哪个文件才是报告。
+    if (!S.reportPath) S.reportPath = pickDefaultReport(reports);
+    h += '<select data-act="pick-report" style="max-width:260px">';
+    reports.forEach(function(r){
+      h += '<option value="' + attr(r.rel_path) + '"' +
+        (S.reportPath === r.rel_path ? " selected" : "") + ">" +
+        esc(r.rel_path) + "</option>";
+    });
+    h += "</select>";
+  }
+  h += "</div>";
+  if (S.reportErr) {
+    h += errBox(S.reportErr, "reload-report");
+  } else if (!S.report) {
+    // 只是没取过正文（不是取失败）：提示与实际状态要分清。
+    // 真正的加载由 loadFor 里的 loadReportQuiet 负责。
+    h += '<div class="hint">' +
+      (reports.length ? "选择上方的报告文件后在这里阅读。" :
+       "这个项目里没有找到报告类文件（.md/.txt）。下面的产物清单里有全部文件。") +
+      "</div>";
+  } else {
+    h += '<div class="xsmall dim">' + esc(S.report.rel_path) + " · " +
+      esc(bytes(S.report.size)) + " · 格式 " + esc(S.report.format || "text") + "</div>" +
+      renderReportBody(S.report.text || "", S.report.rel_path || S.reportPath);
+  }
+  h += "</div>";
+
+  // 产物清单
+  h += '<div class="card"><div class="card-h"><h2>全部产物</h2>' +
+    '<span class="b mute">' + arts.length + " 个</span></div>";
+  Object.keys(groups).forEach(function(g){
+    const items = groups[g] || [];
+    if (!items.length) return;
+    h += '<h3>' + esc(groupLabel(g)) + ' <span class="xsmall dim">' +
+      items.length + "</span></h3>";
+    h += '<div class="tbl-wrap"><table><tbody>';
+    items.slice(0, 40).forEach(function(a){
+      h += '<tr><td class="mono-sm">' + esc(a.rel_path) + "</td>" +
+        '<td class="num xsmall dim nowrap">' + esc(bytes(a.size)) + "</td>" +
+        '<td class="xsmall dim nowrap">' + esc((a.modified_iso || "").slice(0, 16)) + "</td>" +
+        '<td class="right nowrap"><button class="sm ghost" data-act="open-report" ' +
+        'data-file="' + attr(a.rel_path) + '">查看</button> ' +
+        '<a class="btn sm ghost" href="' + esc(API + "/projects/" +
+          encodeURIComponent(S.curProject) + "/download?rel_path=" +
+          encodeURIComponent(a.rel_path)) + '" download>下载</a></td></tr>';
+    });
+    if (items.length > 40) {
+      h += '<tr><td colspan="4" class="xsmall dim">还有 ' + (items.length - 40) +
+        " 个未显示（导出成果包可拿到全部）</td></tr>";
+    }
+    h += "</tbody></table></div>";
+  });
+  h += "</div>";
+
+  // 导出记录
+  const ex = asList("exports", S.exports);
+  h += '<div class="card"><div class="card-h"><h2>成果包导出记录</h2>' +
+    '<span class="b mute">' + ex.length + "</span></div>";
+  if (!ex.length) {
+    h += '<div class="hint">还没有导出过。导出会生成一个 zip，' +
+      "含报告、图表、分析代码与数据，并附 MANIFEST.json 记录每个文件的来源。" +
+      "敏感文件（.env、密钥、事件流）会被排除并在清单里注明。</div>";
+  } else {
+    h += '<div class="tbl-wrap"><table><thead><tr><th>文件</th>' +
+      '<th class="num">大小</th><th>生成时间</th><th></th></tr></thead><tbody>';
+    ex.slice().reverse().forEach(function(e){
+      h += '<td class="mono-sm">' + esc(e.zip_name || e.name || "") + "</td>" +
+        '<td class="num">' + esc(bytes(e.size)) + "</td>" +
+        '<td class="small dim nowrap">' + esc(e.created_iso || "—") + "</td>" +
+        '<td class="right"><a class="btn sm ghost" href="' + esc(API + "/projects/" +
+          encodeURIComponent(S.curProject) + "/download-export?zip_name=" +
+          encodeURIComponent(e.zip_name || e.name || "")) + '" download>下载</a></td></tr>';
+    });
+    h += "</tbody></table></div>";
+  }
+  h += "</div></div>";
+
+  // 右栏：证据
+  h += "<div>";
+  if (!S.cur) {
+    h += '<div class="card"><div class="card-h"><h2>证据溯源</h2></div>' +
+      '<div class="hint">选择一条运行，可以看到报告里每条结论对应的证据。' +
+      (runs.length ? "" : "这个项目还没有运行记录。") + "</div>" +
+      (runs.length ? '<div class="mt">' + runs.map(function(r){
+        return '<div class="row tight mt"><span class="mono-sm">' + esc(r.run_id) +
+          '</span><span class="spacer"></span><button class="sm" data-act="sel-run" ' +
+          'data-run="' + attr(r.run_id) + '" data-proj="' + attr(r.project || "") +
+          '">看证据</button></div>';
+      }).join("") + "</div>" : "") +
+      "</div>";
+  } else {
+    h += evidencePanel();
+  }
+  h += "</div></div>";
+  return h;
+}
+
+function evidencePanel(){
+  const ev = S.evidence;
+  let h = '<div class="card"><div class="card-h"><h2>证据溯源</h2>' +
+    '<span class="spacer"></span>' +
+    '<span class="mono-sm">' + esc(S.cur) + "</span></div>";
+  if (S.evidenceErr) return h + errBox(S.evidenceErr, "reload-evidence") + "</div>";
+  if (!ev) return h + '<div class="hint">正在读取证据…</div></div>';
+
+  const c = ev.counts || {};
+  h += '<div class="grid g3">' +
+    kpi("可回溯结论", num(c.grounded, 0), "条", "在产物里找到了依据") +
+    kpi("未找到依据", num(c.unverified, 0), "条", c.unverified ? "需要人工核对" : "没有") +
+    kpi("与依据冲突", num(c.contradicted_in_grounding, 0), "条",
+        c.contradicted_in_grounding ? "必须处理" : "没有") +
+    "</div>";
+
+  h += '<div class="hint mt">报告文件：<span class="mono-sm">' +
+    esc(ev.report_path || "—") + "</span>" +
+    (ev.truncated ? '<br><b style="color:#D97706">报告过长，只分析了前一部分。</b>' : "") +
+    "</div>";
+
+  if (ev.note) h += '<div class="info-box mt">' + inline(ev.note) + "</div>";
+
+  const claims = asList("evidence", ev);
+  if (!claims.length) {
+    h += '<div class="hint mt">这次运行的报告里没有识别出可回溯的结论' +
+      '（没有数值、引用或判断句）。<b>这不等于「结论都没问题」</b>，' +
+      "只表示没有可机械核对的对象。</div>";
+  } else {
+    h += '<div class="row tight mt"><span class="b mute">共 ' + claims.length +
+      ' 条</span>' +
+      ["all","grounded","unverified","contradicted_in_grounding"].map(function(f){
+        const n = f === "all" ? claims.length
+          : claims.filter(function(x){ return x.status === f; }).length;
+        return '<button class="sm' + (S.evFilter === f ? " pri" : "") +
+          '" data-act="ev-filter" data-f="' + attr(f) + '">' +
+          esc({all:"全部", grounded:"有依据", unverified:"未找到",
+               contradicted_in_grounding:"冲突"}[f]) + " " + n + "</button>";
+      }).join("") + "</div>";
+
+    const shown = S.evFilter === "all" ? claims
+      : claims.filter(function(x){ return x.status === S.evFilter; });
+    shown.slice(0, 40).forEach(function(cl){
+      const kind = cl.status === "grounded" ? "ok"
+                 : cl.status === "unverified" ? "warn" : "err";
+      const label = {grounded:"有依据", unverified:"未找到依据",
+                     contradicted_in_grounding:"与依据冲突"}[cl.status] || cl.status;
+      const sel = S.selClaim === cl.claim_id;
+      h += '<div class="claim' + (sel ? " sel" : "") + '" data-act="sel-claim" ' +
+        'data-claim="' + attr(cl.claim_id) + '">' +
+        '<div class="row tight"><span class="b ' + kind + '">' + esc(label) + "</span>" +
+        '<span class="xsmall dim">' + esc(cl.claim_id) + " · " +
+        esc(cl.kind === "quantitative" ? "数值" : "引用") +
+        " · 第 " + num(cl.line, 0) + " 行</span></div>" +
+        '<div class="ct mt">' + esc(cl.text || (cl.value ? "数值 " + cl.value +
+          (cl.unit ? " " + cl.unit : "") : "（报告里未捕捉到原句）")) + "</div>";
+      (cl.evidence || []).slice(0, sel ? 20 : 2).forEach(function(e){
+        h += '<div class="ev">依据：<span class="loc">' + esc(e.source_locator || "") +
+          "</span> —— " + esc(e.reason || "") + "</div>";
+      });
+      if (!sel && (cl.evidence || []).length > 2) {
+        h += '<div class="xsmall dim" style="margin-top:4px">还有 ' +
+          (cl.evidence.length - 2) + " 条依据（点开查看）</div>";
+      }
+      h += "</div>";
+    });
+    if (shown.length > 40) {
+      h += '<div class="hint">只显示前 40 条，共 ' + shown.length + " 条。</div>";
+    }
+  }
+  h += "</div>";
+  return h;
+}
+
+/* 后端 `provenance.SOURCE_*` 的取值就是这些词。
+   之前这里写的是一套**自己编的**标签（output/paper/plot/input），
+   与后端一个都对不上，于是分组标题全都显示成英文原词。 */
+/* 哪些产物算"给人读的报告"。
+ *
+ * ## 为什么不能拿整条路径去匹配
+ *
+ * 上一版是 ``/report|results|paper|报告|结论/i.test(a.rel_path)``，
+ * 而路径 ``analysis_output/LLM_calls.txt`` 里**包含 "report"**
+ * —— 它藏在目录名 ``analysis_output`` 里。
+ * 于是"研究报告"下拉框里出现了模型调用的原始日志，
+ * 用户点开看到的是一大段 API 请求记录，还以为是研究成果。
+ *
+ * 两个修正：
+ * 1. **只看文件名**，不看目录 —— 目录名里的词不代表文件内容；
+ * 2. 显式排除日志/调试类文件（LLM_calls、token_usage、.log、.blg…）。
+ *
+ * 宁可少列几个，也不要把技术日志当成研究报告递给用户。
+ */
+const REPORT_NAME = /(paper|report|manuscript|摘要|报告|结论)/i;
+
+/* 除了论文本身，流水线还会产出几份 Markdown 研究文档。
+   它们**就是**给人读的成果，之前却被漏掉了：跑完一遍之后
+   ``paper/paper_v4.tex`` 是 LaTeX 源码（不能直接读），
+   而 ``input_files/results.md``（带真实数字的结论）不进下拉框，
+   于是"研究报告"这个下拉框实际给不出任何可读的东西。
+
+   这份清单对应上游流水线的输出文件名，不是猜的。 */
+const REPORT_PIPELINE = /^(idea|literature|methods|results|data_description|paper)\.md$/i;
+
+/* 只看**能直接读**的格式。
+   ``.tex`` 不算：它是给 LaTeX 编译器的源码，丢进 Markdown 渲染器
+   会变成一屏 ``\usepackage`` 和断行，用户点开"研究报告"看到的
+   是一堆排版命令。论文源码仍然在「全部产物」里可查，
+   只是不进这个下拉框；真的被选到时由 ``texToText`` 兜底。 */
+const REPORT_EXT = /\.(md|txt)$/i;
+const NOT_REPORT = /(llm_calls|token_usage|execution_log|events|debug|trace|cache)/i;
+
+function isReport(a){
+  const name = String((a && (a.name || a.rel_path)) || "").split("/").pop();
+  if (!REPORT_EXT.test(name)) return false;
+  if (/\.(log|blg|aux|jsonl)$/i.test(name)) return false;
+  if (NOT_REPORT.test(name)) return false;
+  if (REPORT_PIPELINE.test(name)) return true;
+  return REPORT_NAME.test(name);
+}
+
+/* 把 LaTeX 源码变成人能读的纯文本。
+ *
+ * ## 为什么需要这个
+ *
+ * 论文源码 ``paper_v4.tex`` 也躺在产物目录里。它一旦进了阅读器，
+ * 用户看到的是满屏 ``\usepackage``、``\begin{equation}`` 和断行 ——
+ * 而界面把它标成"研究报告"，于是"研究成果"看起来像坏了。
+ *
+ * 这里**不做** LaTeX 渲染（那需要编译器，本项目不引入新依赖），
+ * 只剥掉排版命令、留下正文文字。这是"能读"与"不能读"的区别，
+ * 不是"好看"与"不好看"的区别 —— 后者不值得为它增加依赖。
+ *
+ * 公式与图表不假装能读懂，直接以占位标出并指向原始文件。
+ * 把 ``\frac{a}{b}`` 猜成"a/b"看起来更贴心，但那是在替作者
+ * 重写数学内容，出错时没人能发现。
+ *
+ * 下拉框已经不再列 ``.tex``（见 ``REPORT_EXT``）；这个函数是
+ * 第二道防线 —— 万一别处传入 ``.tex``，也不会给出一屏命令。 */
+function texToText(s){
+  return String(s || "")
+    .replace(/\r\n?/g, "\n")
+    // 注释：未被转义的 % 到行尾
+    .replace(/(^|[^\\])%.*$/gm, "$1")
+    // 文档类 / 宏包 / 排版设置
+    .replace(/\\documentclass(\[[^\]]*\])?\{[^}]*\}/g, "")
+    .replace(/\\usepackage(\[[^\]]*\])?\{[^}]*\}/g, "")
+    .replace(/\\(begin|end)\{(document|abstract|center|flushleft|flushright)\}/g, "")
+    // 章节标题 → 保留文字，降级成 Markdown 标题
+    .replace(/\\(section|subsection|subsubsection|chapter|paragraph)\*?\{([^}]*)\}/g, "\n## $2\n")
+    .replace(/\\(title|caption|author)\*?\{([^}]*)\}/g, "$2")
+    // 引用 / 标签 / 脚注 / 插图：整条丢弃
+    .replace(/\\(cite|citep|citet|ref|eqref|label|footnote|bibliography|bibliographystyle|includegraphics|input|include)\*?(\[[^\]]*\])?\{[^}]*\}/g, "")
+    // 数学与浮动体：不猜内容，给占位
+    .replace(/\\begin\{(equation|align|eqnarray|gather)\*?\}[\s\S]*?\\end\{\1\*?\}/g, "\n[公式：请查看「全部产物」里的原始 .tex]\n")
+    .replace(/\\begin\{(table|figure|tabular)\*?\}[\s\S]*?\\end\{\1\*?\}/g, "\n[图表：请查看「全部产物」里的原始 .tex]\n")
+    .replace(/\$\$[^$]*\$\$/g, " [公式] ")
+    .replace(/\$[^$]*\$/g, " [公式] ")
+    // 其余命令：丢命令留参数
+    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, "")
+    .replace(/\\[\\%&_#{}]/g, "")
+    .replace(/[{}]/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/* 按格式选渲染方式。
+   文本一律先转义（``md`` 内部会做），绝不把后端返回的内容当 HTML 拼。 */
+function renderReportBody(text, relPath){
+  const p = String(relPath || "").toLowerCase();
+  if (/\.tex$/.test(p)) {
+    return '<div class="hint mt">这是论文的 LaTeX 源码。下面已剥去排版命令，' +
+      '只保留正文文字；公式与图表以占位标出，需要精确内容请看「全部产物」里的原始文件。</div>' +
+      '<div class="report mt">' + md(texToText(text)) + "</div>";
+  }
+  return '<div class="report mt">' + md(text) + "</div>";
+}
+
+/* 默认选中哪一份报告。
+ *
+ * 优先级不是"文件名排序"，而是**用户打开成果页最想看什么**：
+ *   1. ``paper.md`` / ``report.md``（无版本号的最终稿，存在就是它）
+ *   2. ``results.md``（带真实数字的结论）
+ *   3. ``paper_vN.md`` —— 版本号越大越靠前（v4 > v3 > v1）
+ *   4. 其余（methods / literature / idea / data_description）
+ *
+ * 之前没有这张表，默认落在 ``data_description.md`` 上 ——
+ * 那是一份"数据字段说明"，不是研究成果；用户打开成果页
+ * 第一眼看到数据字典，会以为流水线没产出结论。 */
+const REPORT_RANK = {
+  "paper.md": 100000, "report.md": 99999, "results.md": 9000,
+  "methods.md": 8000, "idea.md": 7000, "literature.md": 6000,
+  "data_description.md": 5000,
+};
+
+function pickDefaultReport(reports){
+  if (!reports.length) return "";
+  const scored = reports.map(function(r){
+    const name = String((r && (r.name || r.rel_path)) || "").split("/").pop();
+    const lower = name.toLowerCase();
+    let score = REPORT_RANK[lower];
+    if (score === undefined) {
+      const m = lower.match(/_v(\d+)/);
+      score = m ? 1000 + parseInt(m[1], 10) : 100;
+    }
+    return {rel: r.rel_path, score: score};
+  });
+  scored.sort(function(a, b){ return b.score - a.score; });
+  return scored[0].rel;
+}
+
+function groupLabel(g){
+  return {
+    report:     "报告与文档",
+    data:       "原始数据",
+    code:       "分析与复现代码",
+    figure:     "科研可视化图表",
+    literature: "文献与引用",
+    artifact:   "运行产物与技术明细",
+  }[g] || g;
+}
+
+/* 极简 Markdown 渲染。**先转义再解析**，不执行任何 HTML ——
+   报告正文来自模型与上游模块，直接 innerHTML 注入等于把注入权交给它。 */
+function md(text){
+  const src = String(text === null || text === undefined ? "" : text);
+  if (!src.trim()) return '<div class="hint">（空文件）</div>';
+  const lines = esc(src).split(/\r?\n/);
+  let out = "", inCode = false, inList = false, inTable = false, q = [];
+  function closeList(){ if (inList) { out += "</ul>"; inList = false; } }
+  function closeTable(){ if (inTable) { out += "</tbody></table>"; inTable = false; } }
+  for (let i = 0; i < lines.length; i++) {
+    let ln = lines[i];
+    if (/^\s*```/.test(ln)) {
+      closeList(); closeTable();
+      out += inCode ? "</code></pre>" : "<pre><code>";
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) { out += ln + "\n"; continue; }
+
+    if (/^\s*\|.*\|\s*$/.test(ln)) {
+      const cells = ln.trim().replace(/^\||\|$/g, "").split("|");
+      if (!inTable) {
+        closeList();
+        if (/^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
+          out += "<table><thead><tr>";
+          cells.forEach(function(c){ out += "<th>" + inline(c.trim()) + "</th>"; });
+          out += "</tr></thead><tbody>";
+          inTable = true;
+          i++;                      // 跳过对齐行
+          continue;
+        }
+      } else {
+        out += "<tr>";
+        cells.forEach(function(c){ out += "<td>" + inline(c.trim()) + "</td>"; });
+        out += "</tr>";
+        continue;
+      }
+    } else { closeTable(); }
+
+    const hm = ln.match(/^(#{1,6})\s+(.*)$/);
+    if (hm) {
+      closeList();
+      const lvl = Math.min(hm[1].length, 4);
+      out += "<h" + lvl + ">" + inline(hm[2]) + "</h" + lvl + ">";
+      continue;
+    }
+    if (/^\s*>/.test(ln)) { q.push(ln.replace(/^\s*>\s?/, "")); continue; }
+    if (q.length) {
+      out += "<blockquote>" + q.map(inline).join("<br>") + "</blockquote>";
+      q = [];
+    }
+    const lm = ln.match(/^\s*([-*+]|\d+\.)\s+(.*)$/);
+    if (lm) {
+      if (!inList) { out += "<ul>"; inList = true; }
+      out += "<li>" + inline(lm[2]) + "</li>";
+      continue;
+    }
+    closeList();
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(ln)) { out += "<hr>"; continue; }
+    if (!ln.trim()) continue;
+    out += "<p>" + inline(ln) + "</p>";
+  }
+  if (q.length) out += "<blockquote>" + q.map(inline).join("<br>") + "</blockquote>";
+  closeList(); closeTable();
+  if (inCode) out += "</code></pre>";
+  return out;
+}
+
+function inline(s){
+  return String(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
+             '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+
+/* =====================================================================
+   高级管理一：Agent 与工作流
+   ===================================================================== */
+
+function vAgents(){
+  // 注意：h1() 的副标题走 esc()，**不能在这里写 HTML 标签** ——
+  // 写了会字面显示成 "<b>"。这一处曾经就是这样。
+  // 需要强调就换措辞，不要换成 inline()：副标题是拼接出来的纯文本，
+  // 让它接受 HTML 会把"转义"这道防线在整个副标题上关掉。
+  let h = h1("Agent 与工作流",
+    "七个专业 Agent 的职责、能力边界与工具权限。" +
+    "权限以后端注册表为准，不是界面上的开关。");
+
+  h += '<div class="info-box">这一层只是<b>界面的分组</b>，不是权限隔离。' +
+    "任何登录到本服务的用户都能访问全部接口 —— 真正的边界在执行策略" +
+    "（代码执行默认关闭）与确定性静态检查上，那些在「系统设置」里。</div>";
+
+  if (S.agentsErr) h += '<div class="mt">' + errBox(S.agentsErr, "reload-agents") + "</div>";
+  const as = asList("agents", S.agents);
+  if (!as.length && !S.agentsErr) return h + loadingBox(4);
+
+  h += '<div class="card mt"><div class="card-h"><h2>Agent 目录</h2>' +
+    '<span class="b mute">' + as.length + " 个</span></div>" +
+    '<div class="grid g2">';
+  as.forEach(function(a){
+    h += '<div class="node ' + (a.executes_code ? "run" : "wait") + '">' +
+      '<div style="min-width:0"><div class="nid">' + esc(a.name || a.agent_id) +
+      " " + (a.executes_code
+        ? '<span class="b warn"><span class="dot"></span>可执行代码</span>'
+        : '<span class="b mute">不执行代码</span>') + "</div>" +
+      '<div class="kind">' + esc(a.agent_id) + "</div>" +
+      '<div class="small dim mt">' + inline(a.description || "") + "</div>" +
+      ((a.capabilities || []).length
+        ? '<div class="mt">' + a.capabilities.map(function(c){
+            return '<span class="b plain">' + esc(c) + "</span>";
+          }).join(" ") + "</div>"
+        : "") +
+      "</div></div>";
+  });
+  h += "</div></div>";
+
+  // 工作流模板对照
+  const wf = S.workflows;
+  if (wf && wf.workflows) {
+    h += '<div class="card"><div class="card-h"><h2>三个编排模式的结构对照</h2>' +
+      '<span class="spacer"></span><span class="hint">数字由后端从真实计划算出</span>' +
+      "</div>";
+    h += '<div class="tbl-wrap"><table><thead><tr><th>模式</th>' +
+      '<th class="num">节点</th><th class="num">Agent</th>' +
+      '<th class="num">条件节点</th><th class="num">返工规则</th>' +
+      '<th class="num">拓扑层</th><th class="num">可并行层</th></tr></thead><tbody>';
+    asList("workflows", wf).forEach(function(w){
+      h += "<tr><td><b>" + esc(workflowLabel(w.name)) + "</b>" +
+        '<div class="xsmall dim mono-sm">' + esc(w.name) + "</div></td>" +
+        '<td class="num">' + num(w.n_nodes, 0) + "</td>" +
+        '<td class="num">' + num(w.n_agents, 0) + "</td>" +
+        '<td class="num">' + num(w.n_condition_nodes, 0) + "</td>" +
+        '<td class="num">' + num(w.n_feedback_rules, 0) + "</td>" +
+        '<td class="num">' + num(w.topological_layers, 0) + "</td>" +
+        '<td class="num">' + num(w.n_parallel_layers, 0) + "</td></tr>";
+    });
+    h += "</tbody></table></div>" +
+      '<div class="hint mt">三个模式<b>结构两两不同</b>：' +
+      "动态组有条件路由与返工，静态组两者都没有，单 Agent 组只有一个执行者。" +
+      "完整节点清单在「编排模式」页。</div></div>";
+  }
+  return h;
+}
+
+/* =====================================================================
+   高级管理二：编排模式（完整结构）
+   ===================================================================== */
+
+function vWorkflows(){
+  let h = h1("编排模式",
+    "三份工作流模板的完整结构：节点、依赖、条件、返工规则与阶段划分。全部由后端读出。");
+  const wf = S.workflows;
+  if (S.workflowsErr) return h + errBox(S.workflowsErr, "reload-workflows");
+  if (!wf) return h + loadingBox(5);
+
+  (asList("workflows", wf) || []).forEach(function(w, idx){
+    h += '<div class="card"><div class="card-h"><h2>' + esc(workflowLabel(w.name)) +
+      "</h2><span class=\"spacer\"></span>" +
+      '<span class="b mute">' + num(w.n_nodes, 0) + " 节点</span>" +
+      '<span class="b mute">' + num(w.n_agents, 0) + " Agent</span>" +
+      (w.n_condition_nodes ? '<span class="b brand">' + w.n_condition_nodes +
+        " 条件</span>" : "") +
+      (w.n_feedback_rules ? '<span class="b brand">' + w.n_feedback_rules +
+        " 返工</span>" : "") + "</div>";
+
+    h += '<div class="hint">' + inline(w.description || "") + "</div>";
+
+    // 拓扑层：真正体现"哪里能并行"
+    h += '<h3>执行层次 <span class="xsmall dim">同一层的节点之间没有依赖，可以并行</span></h3>';
+    h += '<div class="tl">';
+    (w.layers || []).forEach(function(layer, i){
+      h += '<div class="st"><div class="bar" style="background:' +
+        (layer.length > 1 ? "#2563EB" : "#E2E8F0") + '"></div>' +
+        '<div class="nm">第 ' + i + " 层</div>" +
+        '<div class="mt">' + layer.map(esc).join("<br>") + "</div></div>";
+    });
+    h += "</div>";
+
+    h += '<h3>节点清单</h3><div class="tbl-wrap"><table><thead><tr>' +
+      "<th>节点</th><th>类型</th><th>Agent</th><th>依赖</th><th>阶段</th>" +
+      "</tr></thead><tbody>";
+    (w.nodes || []).forEach(function(n){
+      h += '<tr><td><b class="small">' + esc(n.title || n.id) + "</b>" +
+        '<div class="xsmall dim mono-sm">' + esc(n.id) + "</div></td>" +
+        '<td><span class="b ' + (n.kind === "condition" ? "brand" : "mute") + '">' +
+        esc(n.kind) + "</span>" +
+        (n.condition ? '<div class="xsmall dim">' + esc(n.condition) + "</div>" : "") +
+        "</td>" +
+        '<td class="mono-sm">' + esc(n.agent_id || "—") + "</td>" +
+        '<td class="xsmall dim">' + esc((n.depends_on || []).join("、") || "—") + "</td>" +
+        '<td class="xsmall dim">' + esc(n.stage || "—") + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+
+    if ((w.feedback || []).length) {
+      h += "<h3>返工规则</h3>";
+      w.feedback.forEach(function(f){
+        h += '<div class="node run"><div><div class="nid">' + esc(f.from_node) +
+          " → " + esc(f.to_node) + "</div>" +
+          '<div class="kind">结论为 ' + esc((f.on_verdicts || []).join("/")) +
+          " 时回退，最多 " + num(f.max_iterations, 0) +
+          " 次（用尽即如实标记失败，不会自动改判成功）</div></div></div>";
+      });
+    }
+    h += "</div>";
+  });
+
+  // 顺序硬约束
+  if ((wf.ordering_constraints || []).length) {
+    h += '<div class="card"><div class="card-h"><h2>上游模块的顺序硬约束</h2>' +
+      '<span class="b mute">' + wf.ordering_constraints.length + " 条</span></div>" +
+      '<div class="hint">这些不是"设计选择"，是上游模块的输入守卫决定的硬事实：' +
+      "违反它们会让模块直接抛错（例如缺 idea.md 时 run_literature 立刻失败）。" +
+      "忽略它们曾经导致静态对照组测的其实是「坏计划 vs 好计划」。</div>" +
+      '<div class="tbl-wrap mt"><table><thead><tr><th>必须先完成</th>' +
+      "<th>然后才能</th><th>原因</th></tr></thead><tbody>";
+    wf.ordering_constraints.forEach(function(c){
+      h += '<tr><td class="mono-sm">' + esc((c.before || []).filter(Boolean).join(" · ")) +
+        "</td><td class=\"mono-sm\">" +
+        esc((c.after || []).filter(Boolean).join(" · ")) + "</td>" +
+        '<td class="small">' + esc(c.why || "") + "</td></tr>";
+    });
+    h += "</tbody></table></div></div>";
+  }
+
+  const ph = S.phases;
+  if (ph && ph.phases) {
+    h += '<div class="card"><div class="card-h"><h2>用户层阶段定义</h2>' +
+      '<span class="spacer"></span><span class="hint">' + esc(ph.note || "") +
+      "</span></div>" +
+      '<div class="tbl-wrap"><table><thead><tr><th>阶段</th><th>目的</th>' +
+      "<th>参与 Agent</th></tr></thead><tbody>";
+    ph.phases.forEach(function(p){
+      h += "<tr><td><b>" + inline(p.label) + '</b><div class="xsmall dim mono-sm">' +
+        esc(p.phase_id) + "</div></td>" +
+        '<td class="small">' + inline(p.purpose) + "</td>" +
+        '<td class="small mono-sm">' + esc((p.agents || []).join("、")) + "</td></tr>";
+    });
+    h += "</tbody></table></div></div>";
+  }
+  return h;
+}
+
+/* =====================================================================
+   高级管理三：评测中心
+   ===================================================================== */
+
+function vEval(){
+  let h = h1("评测中心",
+    "三组对照实验的结果、评分标准与诚实性红线。所有指标都带样本量与口径说明。");
+
+  // 评分标准（结构与结果分开：结果读历史文件，标准读代码）
+  const rb = S.rubric;
+  if (rb) {
+    h += '<div class="card"><div class="card-h"><h2>质量评分标准</h2>' +
+      '<span class="spacer"></span><span class="b mute">权重合计 ' +
+      num(rb.total_weight, 0) + "</span></div>" +
+      '<div class="hint">' + inline(rb.separation_note || "") + "</div>" +
+      '<div class="tbl-wrap mt"><table><thead><tr><th>维度</th>' +
+      '<th class="num">权重</th><th>在问什么</th><th>能不能自动测</th>' +
+      "</tr></thead><tbody>";
+    asList("rubric", rb).forEach(function(d){
+      h += "<tr><td><b>" + inline(d.title) + '</b><div class="xsmall dim mono-sm">' +
+        esc(d.key) + "</div></td>" +
+        '<td class="num">' + num(d.weight, 0) + "%</td>" +
+        '<td class="small">' + inline(d.question) +
+        (d.rule ? '<div class="xsmall dim mt">' + inline(d.rule) + "</div>" : "") + "</td>" +
+        "<td>" + (d.auto_measurable
+          ? '<span class="b ok"><span class="dot"></span>可自动测量</span>'
+          : '<span class="b warn"><span class="dot"></span>尚无该数据</span>' +
+            '<div class="xsmall dim mt">' + inline(d.needs || "") + "</div>") +
+        "</td></tr>";
+    });
+    h += "</tbody></table></div>" +
+      '<div class="info-box mt">' + inline(rb.unmeasurable_note || "") + "</div></div>";
+
+    h += '<div class="card"><div class="card-h"><h2>质量红线</h2>' +
+      '<span class="b err">' + (rb.red_lines || []).length + " 条</span></div>" +
+      '<div class="hint">红线是<b>一票否决</b>，不是扣分项。' +
+      "做成扣分制的话，一个产物完整、引用齐全但结论是编的报告仍可能拿高分 —— " +
+      "而那正是科研场景里最危险的产物：它看起来完整、可读、有引用。</div>" +
+      '<div class="grid g2 mt">';
+    ((rb && rb.red_lines) || []).forEach(function(r){
+      h += '<div class="node fail"><div><div class="nid">' + inline(r.title) + "</div>" +
+        '<div class="small dim mt">' + inline(r.why) + "</div>" +
+        '<div class="xsmall mt" style="color:#B91C1C">撞线后果：' +
+        inline(r.on_violation) + "</div></div></div>";
+    });
+    h += "</div></div>";
+  }
+
+  // 历史结果
+  if (S.evalErr) return h + errBox(S.evalErr, "reload-eval");
+  const ev = S.evalData;
+  if (!ev) return h + loadingBox(5);
+
+  if (ev.status === "not_run" || !asList("evalData", ev).length) {
+    return h + emptyBox("尚无评测结果",
+      "评测会遍历三个对照组 × 全部任务，结果写入 docs/05a_Evaluation_Results.md。" +
+      "还没有跑过，所以这里显示「尚未评测」—— 而不是显示 0，那会变成一句假话。");
+  }
+
+  // 桩评测必须显著标注
+  const isStub = ev.status === "stub" || /桩/.test(ev.note || "");
+  if (isStub) {
+    h += '<div class="warn-box"><b>本次为桩 Agent 评测</b> —— 它衡量的是' +
+      '编排机制（条件路由、返工触发、产物契约、诚实性探针），' +
+      '不衡量模型能力。桩的「分析结果」是固定内容，不是算出来的。' +
+      "<br>把它读成「系统具备科研能力」是错的。" +
+      (ev.note ? '<div class="xsmall mt">' + inline(ev.note) + "</div>" : "") +
+      "</div>";
+  }
+
+  h += '<div class="card"><div class="card-h"><h2>对照结果</h2>' +
+    '<span class="spacer"></span>' +
+    (ev.generated_at ? '<span class="b mute">生成于 ' + esc(ev.generated_at) +
+      "</span>" : "") + "</div>" +
+    '<div class="hint">' + num(ev.n_conditions, 0) + " 个对照组 · " +
+    num(asList("evalData", ev).length, 0) + " 个指标。每个指标都带样本量 —— " +
+    "单样本的 100% 与三十样本的 100% 含义完全不同。</div>";
+
+  h += '<div class="tbl-wrap mt"><table><thead><tr><th>指标</th>';
+  (ev.conditions || []).forEach(function(c){
+    h += "<th class=\"num\">" + esc(c.label || c.key) + "</th>";
+  });
+  h += '<th class="num">样本量</th></tr></thead><tbody>';
+  asList("evalData", ev).forEach(function(m){
+    h += "<tr><td><b class=\"small\">" + inline(m.metric) + "</b>" +
+      (m.unit ? '<div class="xsmall dim">' + inline(m.unit) + "</div>" : "") + "</td>";
+    (m.values || []).forEach(function(v, i){
+      const unk = (m.unknown || [])[i];
+      h += '<td class="num' + (unk ? ' dim' : "") + '">' + esc(v) + "</td>";
+    });
+    h += '<td class="num xsmall dim">' + esc(m.n || "—") + "</td></tr>";
+  });
+  h += "</tbody></table></div>";
+
+  if (ev.baseline_warning) {
+    h += '<div class="warn-box mt"><b>需要留意</b>：' + esc(ev.baseline_warning) + "</div>";
+  }
+  if (ev.report_path) {
+    h += '<div class="hint mt">完整报告：<span class="mono-sm">' +
+      esc(ev.report_path) + "</span>（" + num(ev.report_chars, 0) + " 字符）</div>";
+  }
+  h += "</div>";
+
+  h += '<div class="card"><div class="card-h"><h2>结果怎么读</h2></div>' +
+    '<div class="hint">' +
+    "<b>「无此数据（未测量）」不是 0。</b>0 表示测出来是零，" +
+    "「未测量」表示没有数据来源 —— 两者在决策上完全不同。" +
+    "<br><b>成本默认未知。</b>模型网关的公开定价没有可靠来源，" +
+    "所以未配置单价时成本恒为「未知」而不是 0；把未知当 0 会让预算闸门形同虚设。" +
+    "<br><b>三组在完成率上可能相同。</b>桩评测里这点尤其常见 —— " +
+    "那说明这个指标区分不出编排方式，而不是说明三种编排一样好。" +
+    "</div></div>";
+  return h;
+}
+
+/* =====================================================================
+   高级管理四：系统设置
+   ===================================================================== */
+
+function vSettings(){
+  let h = h1("系统设置",
+    "执行策略、成本口径与服务信息的真实状态。这里不提供任何「看起来能配但实际无效」的开关。");
+
+  const info = S.info;
+  if (!info) return h + (S.infoErr ? errBox(S.infoErr, "reload-info") : loadingBox(3));
+
+  const ex = info.execution || {};
+  h += '<div class="card"><div class="card-h"><h2>代码执行策略</h2>' +
+    '<span class="spacer"></span>' +
+    (ex.is_sandbox === false
+      ? '<span class="b err"><span class="dot"></span>非沙箱</span>'
+      : '<span class="b mute">未知</span>') + "</div>";
+  h += '<div class="grid g3">' +
+    kpi("自动执行", ex.allow_code_execution ? "已开启" : "已关闭", "",
+        ex.allow_code_execution ? "代码会自动运行" : "需要显式授权才运行") +
+    kpi("隔离方式", ex.is_sandbox ? "已隔离" : "无隔离", "",
+        ex.is_sandbox ? "" : "与用户同权限，可访问文件系统与网络") +
+    kpi("单次超时", num(ex.timeout_seconds, 0), "秒", "") +
+    kpi("失败上限", num(ex.max_failures, 0), "次", "达到即终止会话") +
+    "</div>";
+  if (ex.note) {
+    // 走 inline()：这段说明由后端/Agent 生成，不能假设它保证是纯文本，
+    // 也不能假设它保证是 HTML。inline() 先转义再认 Markdown。
+    h += '<div class="warn-box mt">' + inline(ex.note) + "</div>";
+  }
+  if ((ex.constraints || []).length) {
+    h += '<h3>已知约束</h3><ul style="margin:0;padding-left:20px;font-size:12.5px;line-height:1.8">' +
+      ex.constraints.map(function(c){ return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+  }
+  if ((ex.mitigations || []).length) {
+    h += '<h3>缓解措施 <span class="xsmall dim">降低风险，不消除风险</span></h3>' +
+      '<ul style="margin:0;padding-left:20px;font-size:12.5px;line-height:1.8">' +
+      ex.mitigations.map(function(c){ return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+  }
+  h += "</div>";
+
+  // 成本口径
+  const ho = info.honesty || {};
+  h += '<div class="card"><div class="card-h"><h2>成本与 Token 口径</h2></div>' +
+    (ho.cost_unknown_is_none
+      ? '<div class="info-box"><b>未知就报未知。</b>' + inline(ho.cost_note || "") + "</div>"
+      : '<div class="warn-box">接口没有声明「成本未知时返回未知」这条口径 —— ' +
+        "这需要核对后端实现。</div>") +
+    '<div class="hint mt">成本与 Token <b>不参与质量评分</b>：它们是效率指标，' +
+    "只反映成本。质量与效率合并会得出「省一半 Token 可以抵消结论错误」，" +
+    "这没有依据，而且总分下降时无法归因。</div></div>";
+
+  // 服务信息
+  h += '<div class="card"><div class="card-h"><h2>服务信息</h2></div>' +
+    '<div class="tbl-wrap"><table><tbody>' +
+    row2("版本", info.version) +
+    row2("代码指纹", '<span class="mono-sm">' + esc(info.code_fingerprint || "—") +
+      '</span><div class="xsmall dim">researchflow/.py 全部内容的哈希。' +
+      "长驻服务如果没重启，客户端能靠它发现自己在跑旧代码。</div>") +
+    row2("已注册 Agent", num(info.agents, 0) + " 个") +
+    row2("已注册条件", (info.conditions || []).join("、") || "—") +
+    row2("启动时间", ts(info.started_at)) +
+    "</tbody></table></div></div>";
+
+  // 编排模式速览
+  if (info.workflows) {
+    h += '<div class="card"><div class="card-h"><h2>编排模式速览</h2>' +
+      '<span class="spacer"></span><span class="hint">完整结构见「编排模式」页</span>' +
+      "</div><div class=\"tbl-wrap\"><table><thead><tr><th>模式</th>" +
+      '<th class="num">节点</th><th class="num">Agent</th>' +
+      '<th class="num">条件</th><th class="num">返工</th><th>说明</th>' +
+      "</tr></thead><tbody>";
+    Object.keys(info.workflows).forEach(function(k){
+      const w = info.workflows[k];
+      h += "<tr><td class=\"mono-sm\">" + esc(k) + "</td>" +
+        '<td class="num">' + num(w.n_nodes, 0) + "</td>" +
+        '<td class="num">' + num(w.n_agents, 0) + "</td>" +
+        '<td class="num">' + num(w.n_condition_nodes, 0) + "</td>" +
+        '<td class="num">' + num(w.n_feedback_rules, 0) + "</td>" +
+        '<td class="small">' + inline(w.description || "") + "</td></tr>";
+    });
+    h += "</tbody></table></div></div>";
+  }
+
+  h += '<div class="card"><div class="card-h"><h2>既有入口</h2></div>' +
+    '<div class="hint">上游前端与接口文档都保留，没有移除或改路径。</div>' +
+    '<div class="row mt">' +
+    '<a class="btn" href="/" >上游前端（denario）</a>' +
+    '<a class="btn" href="/api/docs" target="_blank">接口文档（OpenAPI）</a>' +
+    "</div></div>";
+  return h;
+}
+
+function row2(k, v){
+  return "<tr><td style=\"width:150px\" class=\"small dim\">" + esc(k) +
+    "</td><td>" + (typeof v === "string" && v.indexOf("<") === 0 ? v : esc(v)) +
+    "</td></tr>";
+}
+
+/* =====================================================================
+   抽屉（证据 / 文件内容）
+   ===================================================================== */
+
+function openDrawer(html){
+  const d = el("drawer");
+  if (!d) return;
+  d.className = "on";
+  d.innerHTML = '<div class="dx"><button class="sm ghost close" data-act="close-drawer">' +
+    icon("x") + "关闭</button>" + html + "</div>";
+}
+function closeDrawer(){
+  const d = el("drawer");
+  if (!d) return;
+  d.className = "";
+  d.innerHTML = "";
+}
+
+/* =====================================================================
+   动作
+   ===================================================================== */
+
+async function refreshAll(){
+  await load("info", "/info");
+  await loadFor(S.view);
+}
+
+async function createProject(){
+  const inp = el("np-name");
+  const name = inp ? String(inp.value || "").trim() : "";
+  if (!name) { toast("请填写项目名", "err"); return; }
+  try {
+    await api("/projects", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name: name}),
+    });
+    toast("项目已创建：" + name, "ok");
+    S.newProject = "";
+    S.curProject = name;
+    await load("projects", "/projects");
+    render();
+  } catch (e) {
+    toast("创建失败：" + e.message, "err");
+  }
+}
+
+async function pickFiles(files){
+  if (!S.curProject) { toast("请先选择项目", "err"); return; }
+  if (!files || !files.length) return;
+  S.upBusy = "正在上传 " + files.length + " 个文件…";
+  render();
+  const fd = new FormData();
+  for (let i = 0; i < files.length; i++) fd.append("files", files[i], files[i].name);
+  try {
+    const r = await api("/projects/" + encodeURIComponent(S.curProject) + "/uploads",
+      {method: "POST", body: fd});
+    // 字段名必须与后端一致：POST /uploads 返回的是
+    // {ok, stored[], n_stored, project} —— **不是** accepted/rejected。
+    // 这里曾经读 r.accepted，于是文件明明已经落到 data/ 目录，
+    // 界面却告诉用户「接受 0 个」：上传成功被显示成什么都没发生，
+    // 而且没有任何报错可查 —— 这类缺陷只有真去点一次才会暴露。
+    const n = r.n_stored !== undefined ? r.n_stored : (r.stored || []).length;
+    toast("上传完成：已保存 " + n + " 个文件", "ok");
+    await loadUploads();
+  } catch (e) {
+    // 整个请求被拒（超限 / 后缀不允许 / 项目名非法）走这里。
+    // 后端把具体原因放在 detail 里，api() 已经取出来了。
+    toast("上传失败：" + e.message, "err");
+  } finally {
+    S.upBusy = "";
+    render();
+  }
+}
+
+// 预览：后端要求 rel_path（不是 filename）。传 filename 会拿到
+// 422 {"detail":[{"loc":["query","rel_path"],"msg":"Field required"}]}，
+// 界面上就变成每次点预览都弹一个看不懂的英文错误。
+/* ---------- BTC 演示案例：真实上传 + 填充需求 ----------
+ *
+ * 这个函数**不生成任何结果**。它做的两件事都是可核对的：
+ *   1. POST /projects/{name}/cases/btc —— 服务端读 rf_case/btc_input.csv，
+ *      交给与手工上传同一个 store_uploads 落盘；
+ *   2. 把服务端给的需求文本填进 textarea。
+ *
+ * 之后的每一步（方案、执行、参数、曲线、报告）都由用户点按钮真跑。
+ * 这样"演示"与"实跑"是同一条路径，不需要为演示另写一套。
+ */
+async function seedBtcDemo(){
+  if (!S.curProject) { toast("请先选择一个项目（没有的话先创建）", "err"); return; }
+  S.btcBusy = "正在载入…"; S.btcSeeded = ""; render();
+  try {
+    const r = await api("/projects/" + encodeURIComponent(S.curProject) +
+      "/cases/btc", {method: "POST"});
+    const bc = S.btcCase;
+    const ta = el("f-req");
+    if (ta && bc && bc.requirement) ta.value = bc.requirement;
+    if (!S.briefText && bc && bc.requirement) S.briefText = bc.requirement;
+    S.btcSeeded = "已上传 " + (r.n_stored || 1) + " 个文件（来源 " +
+      (r.source || "rf_case/btc_input.csv") + "），并填入研究需求。" +
+      "下一步点「生成研究方案」—— 生成方案不会执行任何分析。";
+    toast("演示数据已就绪：等你在下一页确认方案", "ok");
+    await loadUploads();
+  } catch (e) {
+    S.btcSeeded = "";
+    toast("载入失败：" + e.message, "err");
+  } finally {
+    S.btcBusy = "";
+    render();
+  }
+}
+
+async function previewUpload(relPath, filename){
+  try {
+    const d = await api("/projects/" + encodeURIComponent(S.curProject) +
+      "/preview?rel_path=" + encodeURIComponent(relPath));
+    S.uploadPreview = d;
+    if (filename && !d.filename) d.filename = filename;
+  } catch (e) {
+    S.uploadPreview = {filename: filename || relPath, ok: false, error: e.message};
+  }
+  render();
+}
+
+async function genPlan(){
+  const req = el("f-req");
+  const question = req ? String(req.value || "").trim() : "";
+  if (!question) { toast("请先填写「研究问题与任务描述」", "err"); return; }
+  if (!S.curProject) { toast("请先选择项目", "err"); return; }
+  if (S.allowCode && !S.riskAck) {
+    toast("已勾选允许执行代码，但还没有确认风险说明", "err");
+    return;
+  }
+  const wf = el("f-wf");
+  S.workflow = wf ? wf.value : S.workflow;
+  S.briefText = question;
+  S.planBusy = "正在生成方案（Planner 是一次模型调用，通常几秒到一两分钟）…";
+  render();
+  try {
+    const d = await api("/plans", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        project: S.curProject,
+        brief: {
+          question: question,
+          deliverables: Object.keys(S.deliverables).filter(function(k){
+            return S.deliverables[k];
+          }),
+        },
+        workflow: S.workflow,
+        allow_code_execution: !!S.allowCode,
+      }),
+    });
+    S.plan = d;
+    S.planErr = "";
+    S.planBusy = "";
+    toast("方案已生成，等待你确认。注意：还没有执行任何分析。", "ok");
+    S.view = "plan";
+    if (location && location.hash !== undefined) location.hash = "#plan";
+    render();
+  } catch (e) {
+    S.planBusy = "";
+    if (e.status === 504 && e.body && e.body.detail && e.body.detail.run_id) {
+      S.planErr = (e.body.detail.note || "计划尚未产出") +
+        "（运行 " + e.body.detail.run_id + "，状态 " +
+        (e.body.detail.status || "?") + "）";
+    } else {
+      S.planErr = e.message;
+    }
+    toast("方案生成失败：" + e.message, "err");
+    render();
+  }
+}
+
+async function planAction(action){
+  if (!S.plan || !S.plan.record) return;
+  const pid = S.plan.record.plan_id;
+  const proj = S.plan.record.project;
+  const label = {approve:"确认并开始执行", reject:"驳回", regenerate:"重新生成",
+                 cancel:"取消研究任务"}[action] || action;
+
+  if (action === "cancel" &&
+      !confirm("取消这个研究任务？\n\n已经生成的方案会保留为「已取消」状态，" +
+               "但不会再执行任何分析。")) return;
+  if (action === "approve" &&
+      !confirm("按这份方案开始执行？\n\n" +
+               (S.allowCode ? "已授权（本机运行，非沙箱）" : "未授权") +
+               "\n\n确认后系统会运行全部业务 Agent。")) return;
+
+  S.planBusy = "正在" + label + "…";
+  render();
+  try {
+    const d = await api("/plans/" + encodeURIComponent(pid) + "/" + action +
+      "?project=" + encodeURIComponent(proj), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        allow_code_execution: action === "approve" ? !!S.allowCode : undefined,
+        risk_acknowledged: action === "approve" ? !!S.riskAck : undefined,
+        note: action === "reject" ? "用户在确认页驳回，要求修改后重新提交" : "",
+      }),
+    });
+    toast("已" + label + (d.run_id ? "，运行 " + d.run_id : ""), "ok");
+    S.planBusy = "";
+    if (action === "approve" && d.run_id) {
+      S.cur = d.run_id;
+      S.view = "tasks";
+      if (location && location.hash !== undefined) location.hash = "#tasks";
+      await load("runs", "/runs");
+      await loadRun();
+      render();
+      startPoll();
+      return;
+    }
+    await load("plan", "/plans/" + encodeURIComponent(pid) +
+      "?project=" + encodeURIComponent(proj));
+    render();
+  } catch (e) {
+    S.planBusy = "";
+    toast(label + "失败：" + e.message, "err");
+    render();
+  }
+}
+
+async function revisePlan(){
+  if (!S.plan || !S.plan.record) return;
+  const note = prompt("说明要改什么（会作为修改说明记入版本历史）：", "");
+  if (note === null) return;
+  const pid = S.plan.record.plan_id;
+  const proj = S.plan.record.project;
+  S.planBusy = "正在提交修改…";
+  render();
+  try {
+    // 「修改研究方案」= 记一次修订并回到待确认状态。
+    // 它**不重新调用模型**：用户说的是一句话的修改要求，
+    // 直接重生成会把用户的意图丢掉。真正的重生成是另一个按钮。
+    await api("/plans/" + encodeURIComponent(pid) + "?project=" +
+      encodeURIComponent(proj), {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({action: "user_request", note: note || "用户要求修改"}),
+    });
+    toast("已记录修改请求。需要重出计划请点「重新生成方案」。", "ok");
+    await load("plan", "/plans/" + encodeURIComponent(pid) +
+      "?project=" + encodeURIComponent(proj));
+  } catch (e) {
+    toast("提交失败：" + e.message, "err");
+  } finally {
+    S.planBusy = "";
+    render();
+  }
+}
+
+async function loadEvidence(runId, proj){
+  await loadEvidenceQuiet(runId, proj);
+  render();
+}
+
+/* 只取数、不渲染。给 loadFor 用 —— loadFor 最后统一 render，
+   这里再调一次 render 会渲染两遍（只是白做功，但没必要）。
+   拆开的另一个原因：深链 #artifacts/<项目> 需要在**进入视图时**
+   就把证据取回来，而不是等用户点某条运行。 */
+async function loadEvidenceQuiet(runId, proj){
+  S.evidenceErr = "";
+  S.evidence = null;
+  S.selClaim = "";
+  if (!runId || !proj) return null;
+  try {
+    // 保留整份对象：证据面板还要用 counts / report_path / truncated / note，
+    // 只有 claims 需要当数组用（渲染处用 asList("evidence", ev) 取）。
+    S.evidence = await api("/runs/" + encodeURIComponent(runId) +
+      "/evidence?project=" + encodeURIComponent(proj));
+  } catch (e) {
+    S.evidenceErr = e.message;
+  }
+  return S.evidence;
+}
+
+async function openReport(relPath){
+  await loadReportQuiet(relPath);
+  render();
+}
+
+/* 只取数、不渲染（loadFor 最后统一 render）。 */
+async function loadReportQuiet(relPath){
+  if (!S.curProject || !relPath) return null;
+  S.reportErr = "";
+  S.reportPath = relPath;
+  try {
+    S.report = await api("/projects/" + encodeURIComponent(S.curProject) +
+      "/report?rel_path=" + encodeURIComponent(relPath));
+  } catch (e) {
+    S.reportErr = e.message;
+    S.report = null;
+  }
+  return S.report;
+}
+
+async function exportPkg(){
+  if (!S.curProject) return;
+  try {
+    const r = await api("/projects/" + encodeURIComponent(S.curProject) + "/export", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({}),
+    });
+    toast("成果包已生成：" + (r.zip_name || ""), "ok");
+    await load("exports", "/projects/" + encodeURIComponent(S.curProject) + "/exports");
+    render();
+  } catch (e) {
+    toast("导出失败：" + e.message, "err");
+  }
+}
+
+/* ---------- 取消运行 ---------- */
+
+async function cancelRun(){
+  if (!S.cur) return;
+  const proj = runProject() || S.curProject;
+  if (!confirm("请求取消这条运行？\n\n取消是<b>协作式</b>的：在当前节点结束后生效，" +
+               "不会强杀正在执行的代码。已完成的节点会保留。")) return;
+  try {
+    await api("/runs/" + encodeURIComponent(S.cur) + "/cancel?project=" +
+      encodeURIComponent(proj), {method: "POST"});
+    toast("取消请求已发出", "ok");
+    await loadRun();
+    render();
+  } catch (e) {
+    toast("取消失败：" + e.message, "err");
+  }
+}
+
+/* ---------- 从断点续跑 ----------
+ *
+ * 这条链路有一条**真实缺陷的回归守卫**（见 tools/check_frontend_runtime.py）：
+ * 前端原来读 ``meta.workflow``，而 RunMeta 没有这个字段（工作流在
+ * ``meta.options`` 里），于是永远回落到 dynamic_multi_agent —— 用
+ * static_multi_agent 跑过的运行，续跑时会被**静默换掉工作流**，
+ * 续跑出来的结果与原运行不可比，而用户不会想到是这个原因。
+ *
+ * 所以下面读的是 ``meta.options.workflow``，顶层那一路兜底只为兼容
+ * 本次修复之前落盘的旧运行。requirement 传空串是刻意的：服务端会回落到
+ * 项目里的 input.md，那与原来那次运行用的是同一份需求。
+ */
+async function resumeRun(){
+  const proj = (S.runData && S.runData.meta && S.runData.meta.project) || "";
+  const note = el("resume-note");
+  const btn = el("d-resume");
+  if (!proj){ toast("拿不到项目名，无法续跑", "err"); return; }
+  if (btn) btn.disabled = true;
+  if (note) note.textContent = "正在核对可续跑的节点…";
+
+  let d;
+  try {
+    d = await api("/runs/" + encodeURIComponent(S.cur) + "/resume?project=" +
+                  encodeURIComponent(proj));
+  } catch(e){
+    if (note) note.textContent = "";
+    if (btn) btn.disabled = false;
+    toast("无法续跑：" + e.message, "err");
+    return;
+  }
+  if (!d.resumable){
+    if (note) note.textContent = "";
+    if (btn) btn.disabled = false;
+    toast("这条运行没有可续跑的节点（可能已全部完成）", "err");
+    return;
+  }
+  const willRun = (d.interrupted_nodes || []).length + (d.pending_nodes || []).length;
+  if (note){
+    note.textContent = "将重新执行 " + willRun + " 个节点" +
+      (d.interrupted_nodes && d.interrupted_nodes.length
+        ? "（其中中断 " + d.interrupted_nodes.length + " 个）" : "") +
+      "；已完成的节点不重跑，复用上一次的产物。";
+  }
+  if (!confirm("以项目「" + proj + "」发起一次续跑？\n\n" +
+               "将重新执行 " + willRun + " 个节点。\n" +
+               "已完成的节点不重跑，其产物来自上一次运行。\n\n" +
+               "注意：这会创建一条新的运行，旧运行的记录会保留。")){
+    if (note) note.textContent = "";
+    if (btn) btn.disabled = false;
+    return;
+  }
+
+  const old = (S.runData.meta && S.runData.meta.options) || {};
+  const fd = new FormData();
+  fd.append("project", proj);
+  fd.append("requirement", "");
+  fd.append("workflow",
+            old.workflow || (S.runData.meta && S.runData.meta.workflow) ||
+            "dynamic_multi_agent");
+  fd.append("template_only", (S.runData.meta && S.runData.meta.plan_source === "template")
+    ? "true" : "false");
+  fd.append("max_parallel", "2");
+  fd.append("options", JSON.stringify({
+    allow_code_execution: !!old.allow_code_execution,
+    has_uploads: !!old.has_uploads,
+  }));
+
+  if (note) note.textContent = "正在提交续跑…";
+  try {
+    const r = await api("/runs", {method:"POST", body: fd});
+    toast("续跑已提交：" + r.run_id, "ok");
+    await load("runs", "/runs");
+    S.cur = r.run_id;
+    S.runData = null;
+    render();
+    loadRun().then(function(){ render(); });
+  } catch(e){
+    if (note) note.textContent = "";
+    if (btn) btn.disabled = false;
+    toast("续跑提交失败：" + e.message, "err");
+  }
+}
+
+/* ---------- 轮询：只在有活着的运行时开 ---------- */
+
+function startPoll(){
+  stopPoll();
+  const anyLive = asList("runs", S.runs).some(function(r){
+    return ["running","ready","pending","plan_pending","retrying","waiting_approval"]
+      .indexOf(r.status) >= 0 && !r.orphaned;
+  });
+  if (!anyLive) return;
+  S.timer = setInterval(async function(){
+    await load("runs", "/runs");
+    if (S.cur) await loadRun();
+    render();
+    const stillLive = asList("runs", S.runs).some(function(r){
+      return ["running","ready","pending","plan_pending","retrying","waiting_approval"]
+        .indexOf(r.status) >= 0 && !r.orphaned;
+    });
+    if (!stillLive) stopPoll();
+  }, 3000);
+}
+function stopPoll(){
+  if (S.timer) { clearInterval(S.timer); S.timer = null; }
+}
+
+/* =====================================================================
+   事件绑定
+   ===================================================================== */
+
+function onClick(ev){
+  const t = ev && ev.target;
+  if (!t || !t.closest) return;
+  const node = t.closest("[data-act]");
+  if (!node) return;
+  const act = node.getAttribute("data-act");
+  const run = node.getAttribute("data-run") || "";
+  const proj = node.getAttribute("data-proj") || "";
+
+  if (act === "go") {
+    const v = node.getAttribute("data-view");
+    S.view = normView(v);
+    if (S.view === "tasks" && run) { S.cur = run; S.curProject = proj || S.curProject; }
+    loadFor(S.view);
+  } else if (act === "goto-run") {
+    S.cur = run; S.curProject = proj || S.curProject; S.view = "tasks";
+    loadFor("tasks");
+  } else if (act === "sel-run") {
+    S.cur = run; S.curProject = proj || S.curProject;
+    S.evidence = null; S.evidenceErr = "";
+    loadRun().then(function(){ render(); });
+    if (S.view === "artifacts") loadEvidence(run, proj || S.curProject);
+    else render();
+  } else if (act === "reload-runs") { load("runs","/runs").then(render); }
+  else if (act === "reload-run") { loadRun().then(render); }
+  else if (act === "reload-projects") { load("projects","/projects").then(render); }
+  else if (act === "reload-agents") { load("agents","/agents").then(render); }
+  else if (act === "reload-workflows") { load("workflows","/workflows").then(render); }
+  else if (act === "reload-eval") { load("evalData","/evaluation").then(render); }
+  else if (act === "reload-info") { load("info","/info").then(render); }
+  else if (act === "reload-artifacts") {
+    load("artifacts","/projects/" + encodeURIComponent(S.curProject) + "/artifacts")
+      .then(render);
+  } else if (act === "reload-uploads") { loadUploads().then(render); }
+  else if (act === "seed-btc") { seedBtcDemo(); }
+  else if (act === "toggle-tool") { S.toolOpen = !S.toolOpen; render(); }
+  else if (act === "reload-evidence") { loadEvidence(S.cur, S.curProject); }
+  else if (act === "reload-report") { if (S.reportPath) openReport(S.reportPath); }
+  else if (act === "refresh") { refreshAll(); }
+  else if (act === "create-project") { createProject(); }
+  else if (act === "pick-project") {
+    S.curProject = node.getAttribute("data-name") || "";
+    S.view = "new"; loadFor("new");
+  } else if (act === "start-in-project") {
+    S.curProject = node.getAttribute("data-name") || "";
+    S.view = "new"; loadFor("new");
+  } else if (act === "open-results") {
+    S.curProject = node.getAttribute("data-name") || "";
+    S.view = "artifacts"; loadFor("artifacts");
+  } else if (act === "pick-files") {
+    const fi = el("file-input");
+    if (fi && fi.click) fi.click();
+  } else if (act === "preview") {
+    previewUpload(node.getAttribute("data-file") || "",
+                  node.getAttribute("data-name") || "");
+  } else if (act === "close-preview") { S.uploadPreview = null; render(); }
+  else if (act === "gen-plan") { genPlan(); }
+  else if (act === "approve-plan") { planAction("approve"); }
+  else if (act === "reject-plan") { planAction("reject"); }
+  else if (act === "regen-plan") { planAction("regenerate"); }
+  else if (act === "cancel-plan") { planAction("cancel"); }
+  else if (act === "revise-plan") { revisePlan(); }
+  else if (act === "ack-risk") { S.riskAck = true; render(); }
+  else if (act === "cancel-run") { cancelRun(); }
+  else if (act === "resume-run") { resumeRun(); }
+  else if (act === "export-pkg") { exportPkg(); }
+  else if (act === "open-report") { openReport(node.getAttribute("data-file") || ""); }
+  else if (act === "ev-filter") {
+    S.evFilter = node.getAttribute("data-f") || "all"; render();
+  } else if (act === "sel-claim") {
+    const id = node.getAttribute("data-claim") || "";
+    S.selClaim = S.selClaim === id ? "" : id;
+    render();
+  } else if (act === "close-drawer") { closeDrawer(); }
+}
+
+function onChange(ev){
+  const t = ev && ev.target;
+  if (!t || !t.id && !t.getAttribute) return;
+  const id = t.id || "";
+  if (id === "f-project") {
+    S.curProject = t.value || "";
+    S.uploadPreview = null;
+    loadUploads().then(function(){ render(); });
+  } else if (id === "f-wf") {
+    S.workflow = t.value;
+  } else if (id === "f-code") {
+    S.allowCode = !!t.checked;
+    if (!S.allowCode) S.riskAck = false;
+    render();
+  } else if (id === "f-risk") {
+    S.riskAck = !!t.checked;
+    render();
+  } else if (id === "np-name") {
+    S.newProject = t.value;
+  } else if (id === "file-input") {
+    pickFiles(t.files);
+  } else {
+    const d = t.getAttribute && t.getAttribute("data-deliv");
+    if (d) { S.deliverables[d] = !!t.checked; return; }
+    const a = t.getAttribute && t.getAttribute("data-act");
+    if (a === "pick-results-project") {
+      S.curProject = t.value || ""; S.report = null; S.reportPath = "";
+      loadFor("artifacts");
+    } else if (a === "pick-report") {
+      openReport(t.value || "");
+    }
+  }
+}
+
+function onInput(ev){
+  const t = ev && ev.target;
+  if (!t || !t.id) return;
+  if (t.id === "f-req") S.briefText = t.value;
+  else if (t.id === "np-name") S.newProject = t.value;
+}
+
+/* 拖拽上传：真实可用的交互，不是装饰。 */
+function onDrop(ev){
+  if (!ev) return;
+  const dz = el("drop");
+  if (ev.type === "dragover") {
+    if (ev.preventDefault) ev.preventDefault();
+    if (dz) dz.className = "drop over";
+    return;
+  }
+  if (ev.type === "dragleave") { if (dz) dz.className = "drop"; return; }
+  if (ev.type === "drop") {
+    if (ev.preventDefault) ev.preventDefault();
+    if (dz) dz.className = "drop";
+    const dt = ev.dataTransfer;
+    if (dt && dt.files) pickFiles(dt.files);
+  }
+}
+
+/* ---------- 启动 ---------- */
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("click", onClick);
+  document.addEventListener("change", onChange);
+  document.addEventListener("input", onInput);
+
+  if (document.body && document.body.addEventListener) {
+    document.body.addEventListener("dragover", onDrop);
+    document.body.addEventListener("dragleave", onDrop);
+    document.body.addEventListener("drop", onDrop);
+  }
+  document.addEventListener("keydown", function(ev){
+    if (ev && ev.key === "Escape") closeDrawer();
+  });
+}
+
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("hashchange", function(){
+    const p = parseHash(location && location.hash);
+    const v = VIEWS[p.view] ? p.view : "overview";
+    // 参数也要跟着地址变。不能只比 view —— 同一视图内切换运行
+    // （#tasks/run-a → #tasks/run-b）地址变了但 view 没变，
+    // 只比 view 的话页面会停在旧数据上，看起来像"点了没反应"。
+    const before = S.view + "|" + S.cur + "|" + S.curProject;
+    S.view = v;
+    if (p.parts.length) {
+      if (v === "tasks") S.cur = decodePart(p.parts[0]);
+      else if (v === "artifacts" || v === "plan") S.curProject = decodePart(p.parts[0]);
+    }
+    if (S.view + "|" + S.cur + "|" + S.curProject !== before) loadFor(S.view);
+  });
+}
+
+function decodePart(s){
+  try { return decodeURIComponent(s); } catch (e) { return s; }
+}
+
+/* 沙箱（tools/check_frontend_runtime.py）里 location.hash 是空串，
+   所以这里一定回落到 overview —— 不会因为 hash 为空而白屏。
+   带参数的地址（例如直接打开 #tasks/run-xxx）也在这里被还原。 */
+(function bootFromHash(){
+  const p = parseHash(typeof location !== "undefined" ? location.hash : "");
+  S.view = VIEWS[p.view] ? p.view : "overview";
+  if (p.parts.length) {
+    if (S.view === "tasks") S.cur = decodePart(p.parts[0]);
+    else if (S.view === "artifacts" || S.view === "plan") {
+      S.curProject = decodePart(p.parts[0]);
+    }
+  }
+})();
+
+if (typeof document !== "undefined" && document.getElementById &&
+    document.getElementById("content")) {
+  boot().catch(function(e){
+    const box = document.getElementById("content");
+    if (box) {
+      box.innerHTML = '<h1>启动失败</h1><div class="err-box">' +
+        esc(e && e.message ? e.message : e) + "</div>";
+    }
+  });
+}
+
+/* =====================================================================
+   向后兼容：**旧页面的功能产物名一律保留。**
+   ===================================================================== */
+
+/* 旧页面用 vWorkspace 表示"工作区（项目 + 运行 + 产物）"。
+   新信息架构把它拆成「研究项目 / 任务中心 / 研究成果」三页，
+   每个视图函数都独立存在。但旧书签里的 #workspace 必须仍然能打开 ——
+   直接删掉会变成"链接点进去是空白页"，那是把兼容性当实现细节。 */
+VIEWS["workspace"] = "vWorkspace";
+TITLES["workspace"] = "工作区";
+
+function vWorkspace(){
+  // 旧入口 → 落到「研究项目」（它最接近旧"工作区"的含义）
+  return vProjects();
+}
+
+</script>
+</body>
+</html>
