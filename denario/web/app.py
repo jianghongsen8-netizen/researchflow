@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -239,7 +239,38 @@ def _iter_stage_events(project: Path) -> list[dict]:
 # FastAPI
 # --------------------------------------------------------------------------
 
-app = FastAPI(title="Denario 前端", docs_url="/api/docs", redoc_url=None)
+
+class UTF8JSONResponse(JSONResponse):
+    """JSON 响应显式带上 ``charset=utf-8``。
+
+    ## 为什么需要自己写一个
+
+    Starlette 的 ``JSONResponse`` 默认 ``media_type = "application/json"``，
+    **不带 charset**。而 JSON 里我们的字段大量是中文（期刊标签、项目名、
+    研究需求、事件说明）。
+
+    浏览器和 Python 的 json 模块会正确按 UTF-8 解码，所以**功能一直是对的** ——
+    但很多非浏览器客户端在 Content-Type 没有 charset 时按 Latin-1 解，
+    于是"潮汐效应"显示成"æ½®æ±æåº"。
+
+    这个现象真发生过，而且**极难定性**：看起来像"服务端编码坏了"，
+    实际是客户端按错了编码。当时是靠 ``tools/check_frontend_encoding.py``
+    比对原始字节才排除掉服务端的嫌疑的 —— 那次判断结论是"服务端没问题"，
+    但**没有顺手把 charset 补上**，于是同样的乱码还会再让人查一遍。
+
+    按 RFC 8259，JSON 的默认编码就是 UTF-8，所以显式声明不会与任何
+    合规客户端冲突，只是把"本来该默认成立的事"写明白。
+    """
+
+    media_type = "application/json; charset=utf-8"
+
+
+app = FastAPI(
+    title="Denario 前端",
+    docs_url="/api/docs",
+    redoc_url=None,
+    default_response_class=UTF8JSONResponse,
+)
 
 
 @app.get("/", response_class=HTMLResponse)
