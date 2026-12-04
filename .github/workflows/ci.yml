@@ -47,7 +47,24 @@ jobs:
       - name: 跑测试（上游）
         # 用仓库自带的极简测试运行器。它只用标准库，不需要 pytest 也能跑，
         # 这样"测试能不能跑"不依赖于能不能装上 pytest。
-        run: python tools/run_tests.py
+        #
+        # 先把输出落盘再回显：失败详情要能作为 artifact 取出来。
+        # 原因：这个 job 的**日志**在 GitHub 上只有仓库管理员能通过 API 拉，
+        # 而 artifact 对公开仓库是任何人可下载的 —— 排查时不必再靠人工贴日志。
+        run: |
+          set -o pipefail
+          python tools/run_tests.py > ci_run_tests_output.txt 2>&1
+          cat ci_run_tests_output.txt
+
+      - name: 记录失败详情（供排查）
+        # 只在失败时上传，避免给正常运行增加噪音。
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run_tests-output-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: ci_run_tests_output.txt
+          if-no-files-found: warn
+          retention-days: 7
 
       # 下面四套**必须单独跑**，不能指望上面的 run_tests.py 收进去。
       #
