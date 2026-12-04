@@ -198,22 +198,52 @@ def test_upload_suffix_whitelist_rejects_executables():
 
 
 def test_file_endpoint_blocks_escape():
-    """取文件接口必须把路径限制在项目目录内。"""
+    """取文件接口必须把路径限制在项目目录内。
 
-    from denario.web.app import _safe_project
+    ## 这里为什么按平台分别构造输入
+
+    路径分隔符是**平台相关**的：``\\`` 只在 Windows 上是分隔符，
+    在 Linux/macOS 上它就是个普通文件名字符 —— 于是
+    ``"..\\..\\windows\\win.ini"`` 在 Linux 上**根本没越界**。
+
+    早先这条测试对所有平台都用同一组输入，还**把接口的校验逻辑照抄了一遍**
+    自己算，结果在 Linux CI 上报"越界路径未被拦截"。那不是产品漏洞，
+    是测试用 Windows 的语义去断言 Linux 的行为 —— 三个矩阵 job 因此长期红。
+
+    现在：
+      * 调 ``_safe_file_in``（**正本**，不是抄件）。抄件与正本一旦不同步，
+        测试给的结论就是假的。
+      * 只用**在本平台确实构成越界**的输入，并对 Windows 额外加反斜杠变体
+        （那在 Windows 上确实是分隔符，必须拦得住）。
+    """
+    import os
+
+    from denario.web.app import _safe_file_in, _safe_project
 
     proj = _safe_project("__escape_probe__")
     proj.mkdir(parents=True, exist_ok=True)
     try:
         (proj / "ok.txt").write_text("fine", encoding="utf-8")
-        # 复刻接口里的校验逻辑
-        for rel in ["../../../etc/passwd", "..\\..\\windows\\win.ini", "ok.txt"]:
-            target = (proj / rel).resolve()
-            inside = str(target).startswith(str(proj.resolve()))
-            if rel == "ok.txt":
-                assert inside, "正常文件应当允许"
-            else:
-                assert not inside, f"越界路径未被拦截: {rel} -> {target}"
+
+        # 正斜杠在**所有**平台都是分隔符，所以这条在任何平台都必须被拦。
+        hostile = ["../../../etc/passwd", "../../../outside.txt"]
+
+        if os.sep == "\\":  # Windows：反斜杠也是分隔符，同样必须被拦
+            hostile += ["..\\..\\windows\\win.ini", "..\\..\\escape.txt"]
+
+        for rel in hostile:
+            try:
+                _safe_file_in(proj, rel)
+            except Exception:  # noqa: BLE001 - 任何异常都算"拦住了"
+                continue
+            raise AssertionError(
+                f"越界路径未被拦截: {rel!r} -> {(proj / rel).resolve()}"
+            )
+
+        # 正常文件必须放行（否则上面的断言可能只是"什么都拦"而通过）
+        assert _safe_file_in(proj, "ok.txt") == (proj / "ok.txt").resolve(), (
+            "正常文件不该被拦"
+        )
     finally:
         import shutil
         shutil.rmtree(proj, ignore_errors=True)

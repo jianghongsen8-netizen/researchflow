@@ -70,6 +70,31 @@ def _safe_project(name: str) -> Path:
     return path
 
 
+def _safe_file_in(project: Path, rel: str) -> Path:
+    """把相对路径解析到 ``project`` 内，越界就抛 400。
+
+    ## 为什么抽成函数
+
+    原先这段校验**内联在** ``get_file`` 里，而 ``tests/test_web_frontend.py``
+    为了测它，把逻辑**照抄了一遍**：
+
+        target = (proj / rel).resolve()
+        inside = str(target).startswith(str(proj.resolve()))
+
+    抄件与正本各走各的，于是抄件里那句断言在 Linux 上必然失败 ——
+    因为 ``"..\\..\\windows\\win.ini"`` 里的**反斜杠在 Linux 上不是路径分隔符**，
+    ``resolve()`` 把它当普通文件名字符，路径根本没越界，断言却要求它越界。
+    测试于是报出"越界路径未被拦截"，而产品在 Linux 上其实没有这个漏洞。
+
+    抽成函数之后，测试可以直接调**正本**，不必再维护一份抄件：
+    抄件一旦与正本不同步，测试给的就是假结论。
+    """
+    target = (project / rel).resolve()
+    if not str(target).startswith(str(project.resolve())):
+        raise HTTPException(400, "路径越出项目目录")
+    return target
+
+
 def _read_json(path: Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -596,9 +621,7 @@ def project_events(name: str) -> dict:
 def get_file(name: str, path: str) -> FileResponse:
     """按相对路径取文件（只允许项目目录内的文件）。"""
     project = _safe_project(name)
-    target = (project / path).resolve()
-    if not str(target).startswith(str(project.resolve())):
-        raise HTTPException(400, "路径越出项目目录")
+    target = _safe_file_in(project, path)
     if not target.is_file():
         raise HTTPException(404, "文件不存在")
     return FileResponse(target)
