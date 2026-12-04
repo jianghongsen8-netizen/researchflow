@@ -40,7 +40,7 @@ NOTICE_OUT = ROOT / "NOTICE"
 #: 署名头。放在 GPL-3.0 全文之前，说明本仓库与上游的关系。
 _HEADER = """\
 Denario 复现 + ResearchFlow AI 产品化改造
-Copyright (C) 2026  ResearchFlow AI contributors
+Copyright (C) 2026  jhs
 
 本仓库包含对 Denario 项目的复现与产品化改造。
 

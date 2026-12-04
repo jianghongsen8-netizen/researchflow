@@ -61,6 +61,19 @@ tools/bin/*
 # 说明：不要在这里加 *.pdf —— 论文产物是研究的产出物，
 # 而本仓库的 tests 里有生成 PDF 的用例。
 
+# e2e 运行产物：`tools/btc_live_e2e.py` 每跑一次就写一份，
+# 内容是**真实运行留下的痕迹** —— 实测那一份里含 project 名（RF_BTC_实测）、
+# plan_id、run_id 和完整 evidence（62 KB）。
+#
+# 这类文件既不该进版本库（每次运行都变），也不该公开
+# （它是运行记录，不是代码）。文件名以 "_" 开头本身就表示"临时产物"。
+#
+# 注意：这里**不能**写成宽泛的 `tools/_*` ——
+# tools/ 下有一批以 "_" 开头的**正经内部工具**
+# （如 _fix_upload_whitelist.py、_snapshot_triage.py），
+# 一刀切会把它们一起排除掉。按扩展名限定为 json 才安全。
+tools/_*.json
+
 # 编辑器与系统
 .vscode/
 .idea/

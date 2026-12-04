@@ -81,8 +81,21 @@ SYNC_DIRS = [
 #: README.md **不在**这里：上传目录的 README 是独立写的作品集版本
 #: （以 ResearchFlow 为主语），主仓库那份是 Denario 复现文档（1200+ 行）。
 #: 两者内容不同，覆盖会把作品集版本冲掉 —— 我犯过一次。
+#:
+#: LICENSE / NOTICE **必须在**这里：它们由 ``tools/make_license.py`` 生成，
+#: 而生成器的署名头（``_HEADER``）与手改过的 LICENSE 必须一致。
+#: 实测漏过一次：把署名从 "ResearchFlow AI contributors" 统一成 "jhs" 时，
+#: 主仓库改了、LICENSE 也改了，但同步清单里没有 LICENSE，
+#: 于是**交付版仍是旧署名**，而同步脚本一路报 ✓ 不报任何问题。
+#: 这类"改了主仓库却到不了交付版"的分叉，正是这个脚本要防的事。
+#:
+#: pyproject.toml / requirements.txt / .gitignore / .env.example **不在**这里：
+#: 交付版这几份是按"独立仓库"重写过的（依赖范围、忽略规则都不同），
+#: 覆盖会破坏交付版 —— 与 README.md 同理。
 SYNC_FILES = [
     ("CONTRIBUTING.md", "CONTRIBUTING.md"),
+    ("LICENSE", "LICENSE"),
+    ("NOTICE", "NOTICE"),
 ]
 
 #: 演示数据目录里只同步这些文件。

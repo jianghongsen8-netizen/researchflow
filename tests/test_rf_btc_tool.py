@@ -737,9 +737,14 @@ def test_engineer_receives_the_requirement_even_without_planner_payload(tmp_path
     """降级路径上 engineer 拿到的载荷里必须有 ``requirement``。
 
     这是上一条的前提条件，单独测是因为它由**编排引擎**决定
-    （``_payload_for_node``），不在工具或 Agent 里。默认模板的 engineer
+    （``_payload_for``），不在工具或 Agent 里。默认模板的 engineer
     节点 ``payload`` 是空的，一旦引擎停止注入 requirement，
     工具选择就只能看到空文本 —— 于是所有关键词匹配全部落空。
+
+    注意方法名是 ``_payload_for``（不是 ``_payload_for_node``）：
+    引擎里那个方法经历过一次重命名，而本测试没跟着改，
+    结果它成了"调用一个不存在的方法"—— 测试失败的原因与它要防的缺陷
+    完全无关，等于这道防线整条失效。
     """
     from researchflow.agents import build_all
     from researchflow.core.context import TaskContext
@@ -768,7 +773,7 @@ def test_engineer_receives_the_requirement_even_without_planner_payload(tmp_path
     orch._mark_planning_done(plan)
 
     node = next(n for n in plan.nodes if n.agent_id == "engineer")
-    payload = orch._payload_for_node(node)
+    payload = orch._payload_for(node)
     assert payload.get("requirement") == requirement, (
         f"engineer 节点载荷里没有 requirement（实际键：{sorted(payload)}）——"
         "降级路径下工具选择会看到空文本"

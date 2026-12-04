@@ -1088,6 +1088,23 @@ class Orchestrator:
         node = plan.node("plan")
         if node is None or node.kind != "agent":
             return
+        # 已经标记过就直接返回。
+        #
+        # ## 这一条是"确认方案后执行"整条路径的堵点
+        #
+        # 这个方法会被**调用两次**：一次在计划生成时（``generate_plan``），
+        # 一次在用户确认后继续时（``resume_after_plan_approval``）。第二次
+        # 进来时 plan 节点已经是 ``COMPLETED``，而下面是
+        # ``PENDING → READY → RUNNING → COMPLETED`` 的固定序列 ——
+        # ``RUNNING`` 这一步会撞上状态机：``completed`` 是终态，不允许转出去。
+        #
+        # 后果不是"多打一条日志"，而是：用户在界面上点"确认并开始执行"之后，
+        # 运行立刻 ``failed``，理由是一句 ``IllegalTransitionError``，
+        # **一个业务节点都没跑**。这条缺陷活了很久没被发现，因为
+        # ``resume_after_plan_approval`` 在整个仓库里只有 web 层一个调用点，
+        # 而当时没有任何测试走过"确认→执行"这条路。
+        if node.status == StepStatus.COMPLETED.value:
+            return
         # 走状态机而不是直接赋状态值——直接赋值会绕过合法性检查，
         # 后续任何人想追"这个节点是怎么变成 completed 的"都查不到事件。
         if node.status == StepStatus.PENDING.value:
@@ -1225,8 +1242,15 @@ class Orchestrator:
             payload.update(node.payload)
         # requirement 始终可用：它是本次任务的原始输入，
         # 任何 Agent 都可能需要引用它，且不会被节点载荷意外覆盖。
-        if node.payload and "requirement" not in keys:
-            payload.setdefault("requirement", self.ctx.requirement)
+        #
+        # 这里**必须**无条件注入，不能加 ``if node.payload`` 前置条件。
+        # 原先写成 ``if node.payload and "requirement" not in keys``，
+        # 于是"节点没有静态载荷"这一情形下 requirement 反而不给 ——
+        # 而默认模板的 engineer 节点 payload 恰好是空的，正是最需要它的场合。
+        # 后果：降级路径下工具选择看到空文本，所有关键词匹配全部落空
+        # （test_rf_btc_tool.py 的降级路径用例钉的就是这个）。
+        # 用 ``setdefault`` 保证不覆盖节点载荷里显式写下的值。
+        payload.setdefault("requirement", self.ctx.requirement)
         return payload
 
     def _run_node(self, node: PlanNode) -> AgentOutput:
