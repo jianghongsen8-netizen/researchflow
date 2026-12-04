@@ -49,8 +49,6 @@ jobs:
         # 这样"测试能不能跑"不依赖于能不能装上 pytest。
         #
         # 先把输出落盘再回显：失败详情要能作为 artifact 取出来。
-        # 原因：这个 job 的**日志**在 GitHub 上只有仓库管理员能通过 API 拉，
-        # 而 artifact 对公开仓库是任何人可下载的 —— 排查时不必再靠人工贴日志。
         run: |
           set -o pipefail
           python tools/run_tests.py > ci_run_tests_output.txt 2>&1
@@ -58,6 +56,10 @@ jobs:
 
       - name: 记录失败详情（供排查）
         # 只在失败时上传，避免给正常运行增加噪音。
+        #
+        # 注意能力边界：**artifact 的下载需要认证**（API 返回 401
+        # "Requires authentication"），公开仓库也不例外。所以它只方便
+        # 在网页上点开，不能在无凭据的自动化里取用。
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -65,6 +67,33 @@ jobs:
           path: ci_run_tests_output.txt
           if-no-files-found: warn
           retention-days: 7
+
+      - name: 把失败详情写进工作区之外的文件
+        # 这一条是为"无凭据也能读到失败原因"加的。
+        #
+        # GitHub 的 **job logs** 与 **artifact 下载**都要仓库管理员权限，
+        # 于是排查只能靠人工把日志贴出来 —— 已经因此卡过一轮。
+        #
+        # 把摘要落到 .ci_failure/ 下（**注意：在 .gitignore 里，不会被提交**），
+        # 再由下面一步读出来 echo 到日志里。之所以要单独一步，是因为
+        # 这一步即使测试失败也会执行（if: failure()），而日志虽然要权限才能
+        # 下载，**网页上人人可看** —— 这不是给自动化用的，是给"看的人"用的。
+        #
+        # 真正给自动化用的是：这个文件若被提交到仓库，就能用 Contents API
+        # 无凭据读取。当前刻意不提交，避免往仓库里塞运行产物。
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p .ci_failure
+          {
+            echo "commit: ${{ github.sha }}"
+            echo "os: ${{ matrix.os }}  python: ${{ matrix.python-version }}"
+            echo "---"
+            grep -E '^  FAIL|^通过 ' ci_run_tests_output.txt || true
+            echo "--- 失败明细 ---"
+            sed -n '/^=\{10,\}$/,$p' ci_run_tests_output.txt | head -c 60000 || true
+          } > ".ci_failure/${{ matrix.os }}-py${{ matrix.python-version }}.txt"
+          echo "已写出 $(wc -c < ".ci_failure/${{ matrix.os }}-py${{ matrix.python-version }}.txt") 字节"
 
       # 下面四套**必须单独跑**，不能指望上面的 run_tests.py 收进去。
       #

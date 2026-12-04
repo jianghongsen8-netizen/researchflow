@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 # --------------------------------------------------------------------------
 # 合成数据检测
@@ -375,8 +375,23 @@ def _extract_referenced_paths(description: str, base: Path) -> list[Path]:
         # 注意 ``\a\x.csv`` 是**盘符相对**路径（Windows 上指当前盘的根），
         # 不能用 ``base / path`` 拼——那会变成 ``<base>\a\x.csv``，与
         # ``D:\a\x.csv`` 对不上。这里显式补上 base 的盘符。
+        #
+        # 分隔符必须先归一化，否则**行为随平台变**（实测在 Linux CI 上暴露）：
+        # ``Path("data\\sub\\q.csv")`` 在 POSIX 上是一个**含反斜杠的文件名**，
+        # 不是子目录路径，于是 "data\sub\q.csv" 这种写法会被守卫判成
+        # "文件不存在"，误报并中止整条流水线 —— 而用户只是按 Windows 习惯
+        # 写了路径。
+        #
+        # 注意必须用 ``as_posix()``：``str(PureWindowsPath(...))`` 产出的是
+        # 反斜杠形式，在 POSIX 上等于没归一化（实测踩过这一下）。
+        # ``PureWindowsPath`` 会把 ``\`` 与 ``/`` 都统一成 ``/``。
+        #
+        # **必须在归一化之前**判断"盘符相对"形态：归一化后开头是 ``/``
+        # 而不是 ``\``，下面那条正则就匹配不上了。
+        drive_relative = bool(re.match(r"\\(?![\\/])", cleaned))
+        cleaned = PureWindowsPath(cleaned).as_posix()
         path = Path(cleaned)
-        if re.match(r"\\(?![\\/])", cleaned) and base.drive:
+        if drive_relative and base.drive:
             path = Path(base.drive + "\\" + cleaned.lstrip("\\/"))
         elif not path.is_absolute():
             path = base / path
