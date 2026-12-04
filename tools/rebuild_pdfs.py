@@ -30,8 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from denario.core.pdf import paper_to_pdf_blocks, write_pdf  # noqa: E402
 from denario.core.journal import DEFAULT_JOURNAL  # noqa: E402
+from denario.core.pdf import paper_to_pdf_blocks, write_pdf  # noqa: E402
 
 
 def _extract(tex: str, command: str) -> str:

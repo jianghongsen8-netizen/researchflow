@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -180,7 +179,7 @@ def main() -> int:
 
     if not unavailable:
         print("\n所有默认模型都可用，无需重映射。")
-        if not args.check and any(l.strip() == MARKER for l in read_env_lines()):
+        if not args.check and any(line.strip() == MARKER for line in read_env_lines()):
             write_overrides({}, [])
             print("（已清除历史遗留的覆盖配置）")
         return 0

@@ -17,6 +17,7 @@ import re
 import textwrap
 import zlib
 from pathlib import Path
+
 from denario.core.journal import DEFAULT_JOURNAL
 
 PAGE_WIDTH = 595.28  # A4 pt

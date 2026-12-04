@@ -121,7 +121,12 @@ def main() -> int:
         summary["stages"]["_preflight"] = {"error": msg}
         save()
         return 2
-        print(f">>> {name.upper()} OK: {payload}", flush=True)
+        # 下面这行**不可达**：它在 return 之后，永远执行不到，
+        # 且 where 的 name / payload 在本作用域根本没有定义。
+        # 保留原样是因为 docs/10_Limitations.md 第 3.7 节把它作为
+        # "已知限制"定向记录着（"该分支的成功日志永远不会打印"）。
+        # 要清掉它，改代码的同时必须同步改那份文档，否则两边打架。
+        print(f">>> {name.upper()} OK: {payload}", flush=True)  # noqa: F821
 
     # ---- idea ------------------------------------------------------------
     if "idea" in wanted:

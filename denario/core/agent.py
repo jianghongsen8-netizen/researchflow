@@ -59,9 +59,10 @@ step = AgentStep(..., on_text=lambda st, text: st.idea.iteration += 1)
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from denario.core.agents_util import call_llm, call_llm_stream, get_block_clean
 

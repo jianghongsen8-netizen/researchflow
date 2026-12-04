@@ -762,7 +762,7 @@ def t_citations_zero_not_diluting():
 def t_citations_low():
     task = T.get("L06")
     rec = RUN.run_single_task(task, RUN.CONDITION_SINGLE)
-    s = RUN.build_sample(rec, task)
+    s = RUN.build_sample(rec, task)  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     # 该任务里 literature 桩刻意失败（不编造引用），所以产物里可能没有引用；
     # 真正要守的是：**有引用时能按不可核对算**，用任务声明的输入条件构造。
     prof = S.profile_from_task(task)

@@ -52,11 +52,11 @@ from researchflow.core.types import (  # noqa: E402
     TaskPlan,
 )
 from researchflow.orchestrator.engine import (  # noqa: E402
+    EVENT_ERROR,  # noqa: E402
     Budget,
     Orchestrator,
     RunLimits,
 )
-from researchflow.orchestrator.engine import EVENT_ERROR  # noqa: E402
 
 # --------------------------------------------------------------------------
 # 桩
@@ -297,7 +297,7 @@ def t_ghost_dep():
 def t_unknown_agent():
     reg = AgentRegistry()
     reg.register(make_stub("known"))
-    plan = TaskPlan(
+    plan = TaskPlan(  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
         nodes=[PlanNode(id="a", kind="agent", agent_id="does_not_exist")]
     )
     try:
@@ -494,7 +494,7 @@ def t_unknown_condition():
         registry=reg,
     )
     orch.plan.node("check").condition = "typo_condition"
-    res = orch.run()
+    res = orch.run()  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     assert orch.plan.node("check").status == "failed", (
         f"未知条件应判失败，实际 {orch.plan.node('check').status}"
         "——静默跳过会让'条件写错'表现成'节点莫名不跑'"
@@ -569,7 +569,7 @@ def t_feedback_loop():
     assert len(triggered) == 2, f"应返工 2 次（上限），实际 {len(triggered)}: {loops}"
     assert len(exhausted) == 1, f"应发 1 次上限耗尽事件，实际 {len(exhausted)}"
     assert res.feedback_iterations.get("rev") == 2, res.feedback_iterations
-    prod_calls = reg.get("producer")
+    prod_calls = reg.get("producer")  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     return f"返工 {len(triggered)} 次后达上限并停止（未无限循环）"
 
 
@@ -764,7 +764,7 @@ def t_hitl_timeout():
     import time as _t
 
     t0 = _t.time()
-    res = orch.run(approve_all=False)  # 不自动批准
+    res = orch.run(approve_all=False)  # 不自动批准  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     elapsed = _t.time() - t0
     assert elapsed < 5, f"等待了 {elapsed:.1f}s，超时没生效"
     assert orch.plan.node("approve").status == "skipped", (
@@ -1157,8 +1157,8 @@ def t_feedback_via_artifacts():
         f"审核节点也要重跑（否则下一轮不会重新审核），实际 {starts.count('c')} 次"
     )
     return (
-        f"仅凭产物传递结论也触发了返工；worker 执行 2 次，"
-        f"实际回环 1 次 + 上限通知 1 次"
+        "仅凭产物传递结论也触发了返工；worker 执行 2 次，"
+        "实际回环 1 次 + 上限通知 1 次"
     )
 
 

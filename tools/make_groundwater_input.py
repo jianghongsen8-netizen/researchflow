@@ -96,7 +96,7 @@ def check() -> int:
     for name in ("water_level_mw1.csv", "water_level_mw2.csv"):
         p = DATA / name
         print(f"    {name:<26} " + (f"{p.stat().st_size} 字节" if p.is_file() else "**缺**"))
-    print(f"  input.md：" + ("存在" if TARGET.is_file() else "不存在（跑一次生成）"))
+    print("  input.md：" + ("存在" if TARGET.is_file() else "不存在（跑一次生成）"))
 
     truth = EXAMPLE / "TRUTH_do_not_feed_to_pipeline.txt"
     if TARGET.is_file() and truth.is_file():

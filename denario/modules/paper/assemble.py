@@ -4,12 +4,14 @@
 """
 
 from __future__ import annotations
-from denario.resources import upstream_prompts as P
-from pathlib import Path
-from denario.core.agents_util import call_llm
-from denario.core.parsing import extract_latex_block
+
 import hashlib
 import shutil
+from pathlib import Path
+
+from denario.core.agents_util import call_llm
+from denario.core.parsing import extract_latex_block
+from denario.resources import upstream_prompts as P
 
 
 def _preprocess_node(state: dict) -> dict:

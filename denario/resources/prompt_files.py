@@ -38,14 +38,14 @@ Given these datasets, ...（984 字符）
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 #: 提示词目录。``denario/resources/prompts/``
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
 
-@lru_cache(maxsize=None)
+@cache
 def text(name: str) -> str:
     """读一个提示词模板。
 

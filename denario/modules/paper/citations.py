@@ -4,11 +4,13 @@
 """
 
 from __future__ import annotations
-from pathlib import Path
-from denario.core.agents_util import call_llm
-from denario.core.parsing import extract_latex_block
-from denario.core.literature_backends import format_papers
+
 import re
+from pathlib import Path
+
+from denario.core.agents_util import call_llm
+from denario.core.literature_backends import format_papers
+from denario.core.parsing import extract_latex_block
 
 
 def _bibtex_for_paper(paper) -> tuple[str, str]:

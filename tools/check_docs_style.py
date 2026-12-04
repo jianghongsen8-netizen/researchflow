@@ -62,7 +62,7 @@ def main() -> int:
                 problems.append(f"{doc.name}:{i}: 含 CR（行尾应为 LF）")
 
         # 4) 缺 H1
-        if not any(l.startswith("# ") for l in lines[:8]):
+        if not any(line.startswith("# ") for line in lines[:8]):
             problems.append(f"{doc.name}: 前 8 行内没有一级标题")
 
         # 5) 控制字符
@@ -72,19 +72,23 @@ def main() -> int:
                     problems.append(f"{doc.name}:{i}: 含控制字符 U+{ord(ch):04X}")
 
         # 6) 未闭合的代码围栏
-        fences = sum(1 for l in lines if l.strip().startswith("```"))
+        fences = sum(1 for line in lines if line.strip().startswith("```"))
         if fences % 2:
             problems.append(f"{doc.name}: ``` 围栏数量为奇数（{fences}），有未闭合代码块")
 
         # 7) 表格对齐：连续的表格行里 `|` 数量应一致
         run: list[tuple[int, int]] = []
-        def flush(run=run):
+        # doc_name 必须**显式绑定成默认参数**：flush 是在 doc 这个循环变量的
+        # 作用域里定义的，若直接引用 doc，闭包取的是"循环变量当前值"，
+        # 一旦有人把 flush 挪到循环外调用，报出来的文件名就会是最后一个文档。
+        # （run=run 已经是同样的写法，这里补上同一处理。）
+        def flush(doc_name=doc.name, run=run):
             if len(run) >= 3:
                 counts = {c for _, c in run}
                 if len(counts) > 1:
                     # 允许单元格内含转义管道 \|
                     problems.append(
-                        f"{doc.name}:{run[0][0]}-{run[-1][0]}: 表格行列数不一致 {sorted(counts)}"
+                        f"{doc_name}:{run[0][0]}-{run[-1][0]}: 表格行列数不一致 {sorted(counts)}"
                     )
             run.clear()
         for i, ln in enumerate(lines, 1):

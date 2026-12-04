@@ -252,8 +252,8 @@ def export(out: Path) -> int:
         shutil.copy2(ROOT / "README.md", out / "README_FULL.md")
         print()
         print("  作品集 README 已就位：")
-        print(f"    README.md        ← tools/portfolio_readme.md（面向作品集读者）")
-        print(f"    README_FULL.md   ← 完整仓库说明（面向要跑代码的人）")
+        print("    README.md        ← tools/portfolio_readme.md（面向作品集读者）")
+        print("    README_FULL.md   ← 完整仓库说明（面向要跑代码的人）")
     else:
         print()
         print(f"  ⚠ 找不到 {tpl.relative_to(ROOT)}，README.md 保留完整仓库版")
@@ -380,7 +380,7 @@ def verify(out: Path) -> int:
     manifest_md = [
         "# 导出内容清单（自动生成）",
         "",
-        f"> 由 `python tools/export_portfolio.py` 生成。**不要手工编辑。**",
+        "> 由 `python tools/export_portfolio.py` 生成。**不要手工编辑。**",
         "",
         "## 工具可运行性（实测）",
         "",
@@ -397,7 +397,7 @@ def verify(out: Path) -> int:
         "",
     ]
     (out / "EXPORT_MANIFEST.md").write_text("\n".join(manifest_md), encoding="utf-8")
-    print(f"      清单已写入 EXPORT_MANIFEST.md")
+    print("      清单已写入 EXPORT_MANIFEST.md")
 
     # ---- ④ 许可与署名 ----
     lic = out / "LICENSE"

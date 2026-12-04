@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from denario.core.journal import DEFAULT_JOURNAL
 
 # --------------------------------------------------------------------------
@@ -158,7 +159,7 @@ class LLMConfig:
     context_limit: int = 128_000
     timeout: float = 900.0
 
-    def resolve(self) -> "LLMConfig":
+    def resolve(self) -> LLMConfig:
         """填充 provider 预设中的 base_url / api_key。"""
         if self.provider == "mock":
             self.base_url = self.base_url or ""

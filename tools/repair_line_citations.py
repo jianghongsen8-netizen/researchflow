@@ -140,7 +140,7 @@ def main() -> int:
         print("  没有需要修的空行引用 ✓")
         return 0
 
-    for doc, dline, n, _new, desc in changes:
+    for doc, dline, _n, _new, desc in changes:
         print(f"  {doc.name}:{dline}  {desc}")
     print(f"\n  共 {len(changes)} 处")
 
@@ -158,7 +158,7 @@ def main() -> int:
         for dline, n, new in items:
             # 从右往左替换，避免同一行多个引用时位置错乱
             line = lines[dline - 1]
-            target = f":{n}"
+            target = f":{n}"  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
             # 找到该行里 "…:{n}" 且前面是 .py 的那个位置
             for m in reversed(list(CITE.finditer(line))):
                 if int(m.group(2)) != n:

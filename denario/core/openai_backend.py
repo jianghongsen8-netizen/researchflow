@@ -10,7 +10,8 @@ Paratera、vLLM、Ollama 等），从而在不改代码的前提下替换模型�
 from __future__ import annotations
 
 import time
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from denario.core.backend import BaseBackend, LLMResponse
 

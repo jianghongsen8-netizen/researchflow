@@ -498,7 +498,7 @@ class CachingBackend:
         return getattr(self.inner, item)
 
     def _key(self, query: str, limit: int | None) -> Path:
-        digest = hashlib.sha256(f"{self.name}|{limit}|{query}".encode("utf-8")).hexdigest()[:20]
+        digest = hashlib.sha256(f"{self.name}|{limit}|{query}".encode()).hexdigest()[:20]
         return self.cache_dir / f"{digest}.json"
 
     def search(self, query: str, limit: int | None = None) -> list[Paper]:

@@ -35,45 +35,6 @@
 
 from __future__ import annotations
 
-# 对外接口保持不变：其余实现已按职责拆到 paper/ 包下。
-# 这里全部 re-export，所以 `from denario.modules.paper import X` 仍然可用。
-from denario.modules.paper.prompts import (  # noqa: F401
-    UNESCO_KEYWORDS,
-    AAAI_KEYWORDS,
-    _load_keyword_list,
-)
-from denario.modules.paper.latex import (  # noqa: F401
-    _write_temp_latex,
-    _assemble_body,
-    _latex_available,
-    _compile_latex,
-    _extract_latex_errors,
-    _write_version,
-)
-from denario.modules.paper.blocks import (  # noqa: F401
-    _keywords_node,
-    _abstract_node,
-    _make_section_node,
-)
-from denario.modules.paper.plots import (  # noqa: F401
-    _caption_for_image,
-    _plots_node,
-    _refine_results_node,
-)
-from denario.modules.paper.citations import (  # noqa: F401
-    _bibtex_for_paper,
-    _citation_key,
-    _arxiv_id_from,
-    _extract_paragraphs,
-    _citation_prompt,
-    _citations_node,
-    _fetch_arxiv_bibtex,
-)
-from denario.modules.paper.assemble import (  # noqa: F401
-    _preprocess_node,
-    _finalize_node,
-)
-
 import hashlib
 import json
 import os
@@ -83,6 +44,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from denario.core.agents_util import call_llm, call_llm_stream, get_block_clean
 from denario.core.graph import END, START, StateGraph
 from denario.core.journal import (
@@ -94,6 +56,45 @@ from denario.core.journal import (
 )
 from denario.core.literature_backends import format_papers
 from denario.core.parsing import extract_latex_block, robust_json
+from denario.modules.paper.assemble import (  # noqa: F401
+    _finalize_node,
+    _preprocess_node,
+)
+from denario.modules.paper.blocks import (  # noqa: F401
+    _abstract_node,
+    _keywords_node,
+    _make_section_node,
+)
+from denario.modules.paper.citations import (  # noqa: F401
+    _arxiv_id_from,
+    _bibtex_for_paper,
+    _citation_key,
+    _citation_prompt,
+    _citations_node,
+    _extract_paragraphs,
+    _fetch_arxiv_bibtex,
+)
+from denario.modules.paper.latex import (  # noqa: F401
+    _assemble_body,
+    _compile_latex,
+    _extract_latex_errors,
+    _latex_available,
+    _write_temp_latex,
+    _write_version,
+)
+from denario.modules.paper.plots import (  # noqa: F401
+    _caption_for_image,
+    _plots_node,
+    _refine_results_node,
+)
+
+# 对外接口保持不变：其余实现已按职责拆到 paper/ 包下。
+# 这里全部 re-export，所以 `from denario.modules.paper import X` 仍然可用。
+from denario.modules.paper.prompts import (  # noqa: F401
+    AAAI_KEYWORDS,
+    UNESCO_KEYWORDS,
+    _load_keyword_list,
+)
 from denario.resources import upstream_prompts as P
 from denario.resources.upstream_prompts import RESOURCES_DIR
 

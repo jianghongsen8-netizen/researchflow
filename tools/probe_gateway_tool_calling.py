@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 
 MODELS = [
     "DeepSeek-V4-Flash-0731",

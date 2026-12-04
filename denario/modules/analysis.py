@@ -23,7 +23,6 @@
 
 from __future__ import annotations
 
-import glob
 import os
 import re
 import subprocess
@@ -549,7 +548,7 @@ def _empty_guard() -> dict:
     return {"referenced_paths": [], "readable_paths": [], "missing_paths": [], "skipped": True}
 
 
-def _remembering_handler(session: "AnalysisSession", handler):
+def _remembering_handler(session: AnalysisSession, handler):
     """包装 handler，把失败原因记下来供下一次重试回传（论文 III E 的重试语义）。"""
 
     def wrapped(task: str, prompt_state: dict) -> str:

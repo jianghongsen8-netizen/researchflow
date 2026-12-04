@@ -4,9 +4,10 @@
 """
 
 from __future__ import annotations
-from denario.resources.upstream_prompts import RESOURCES_DIR
+
 import re
 
+from denario.resources.upstream_prompts import RESOURCES_DIR
 
 UNESCO_KEYWORDS = """1203 Ciencia de los ordenadores
 120304 Inteligencia artificial

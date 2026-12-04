@@ -103,7 +103,7 @@ def t_index():
 def t_cjk_bytes():
     """字节级校验中文：'多智能体科研协同平台' 的 UTF-8 编码。"""
     code, body = call("GET", "/rf")
-    expected = "多智能体科研协同平台".encode("utf-8")
+    expected = "多智能体科研协同平台".encode()
     assert expected in body, "页面字节流里找不到期望的中文序列"
     return f"UTF-8 序列 {expected.hex()[:24]}… 存在"
 

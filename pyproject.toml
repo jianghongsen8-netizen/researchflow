@@ -55,6 +55,94 @@ researchflow = ["web/static/*.html"]
 denario = ["resources/**/*", "web/static/*"]
 
 # ---------------------------------------------------------------------------
+# ruff 配置
+#
+# **这一段必须有**。CI 的「静态检查」job 跑 `ruff check denario tools tests`，
+# 而它自己的注释里写着"pyproject.toml 里有配置"。本文件此前没有这一段，
+# 于是 ruff 用**默认规则集**跑，报出 1481 个错误，CI 必然红。
+#
+# 与主仓库的配置有一处**刻意的差异**：多一条 isort 的 known-first-party。
+# 原因：本仓库的顶层包是 denario / researchflow，ruff 默认不认识它们，
+# 会当成第三方包从而要求重排 import 分组。这里显式声明，
+# 否则要为了迁就工具去改三十多个文件的 import 顺序 ——
+# 那是让工具牵着代码走，而不是配置工具去匹配项目。
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+exclude = [
+    "vendor",
+    "tools/bin",
+    ".tectonic-cache",
+    "_dsh_workspace",
+    # 流水线自己生成的代码，不是本项目源码
+    "examples/*/analysis_output",
+    "examples/*/input_files",
+    "web_projects",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle 错误
+    "F",    # pyflakes：未使用 import、未定义名字、重复定义
+    "B",    # bugbear：可变默认参数等
+    "S",    # bandit：eval/exec/os.system
+    "I",    # isort：import 顺序
+    "UP",   # pyupgrade
+]
+ignore = [
+    # print 是本项目的进度输出机制（论文 3.5 的 _print_cost 同款做法）
+    "T201",
+    # 提示词模板里有很长的行是正常的，它们是自然语言段落
+    "E501",
+    # ------------------------------------------------------------------
+    # 以下几条是**刻意的设计**，不是待修的技术债。每条都写明理由，
+    # 免得后人以为是可以随手清掉的告警。
+    # ------------------------------------------------------------------
+    # 取文献要走 URL、跑 LaTeX 要起子进程、Windows 上要调本机程序，
+    # 这些都是本产品的核心功能。S310/S603/S607 是"输入可能不可信"的
+    # 通用提醒，而这里的输入是用户自己填的检索式与本机路径。
+    "S310",
+    "S603",
+    "S607",
+    # 兜底清理：关文件、删临时目录、落盘附加记录失败都不该让主流程挂掉。
+    # 这类 except-pass / except-continue 是**有意的静默**，
+    # 且都在注释里写明了原因（见 tools/check_hygiene.py 的检查口径）。
+    "S110",
+    "S112",
+    # 评测与统计代码大量用 zip 对齐两个等长序列，
+    # 加 strict=True 会在"长度不等"时抛错，而这里的语义是取较短的公共部分。
+    "B905",
+    # 上游 denario 的签名与调用方都是按位置传参，加 * 会破坏兼容。
+    "B008",
+    # 测试里 assertRaises(Exception) 是刻意"只要它抛错就行"（见各测试注释）。
+    "B017",
+    # 非密码学用途：会话/临时文件名的随机后缀、内容指纹用的 md5。
+    "S311",
+    "S324",
+    # 测试夹具用它表示"任意一个绝对路径"，不是真的写 /tmp。
+    "S108",
+    # tarfile 解压的是本仓库自己生成的成果包，不是外来上传。
+    "S202",
+    # printf 风格的那一处要跟既有日志格式保持一致。
+    "UP031",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["denario", "researchflow", "tools", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# 包的 __init__.py 里"未使用"的 import 是刻意的 re-export
+"**/__init__.py" = ["F401"]
+# 测试里断言用的长表达式
+"tests/*" = ["S101", "E501"]
+# tools/ 下的自检脚本**本来就是靠 assert 做断言**的
+# （check_*.py / verify_*.py / audit_*.py，共 124 处）。
+# 它们不是产品运行时路径，assert 被 -O 剥掉也不影响产品；
+# 把它们改成 if+raise 只是为了让 linter 满意，属于本末倒置。
+"tools/*" = ["S101"]
+
+# ---------------------------------------------------------------------------
 # 说明：这个文件同时是「仓库根标记」。
 #
 # denario/core/paths.py 的 find_repo_root() 向上逐级找含 pyproject.toml

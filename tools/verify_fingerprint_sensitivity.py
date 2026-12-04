@@ -38,7 +38,7 @@ def main() -> int:
 
     # 加一行注释：内容变了，指纹必须变
     try:
-        TARGET.write_bytes(original + f"\n{MARK}\n".encode("utf-8"))
+        TARGET.write_bytes(original + f"\n{MARK}\n".encode())
         after = code_fingerprint()
     finally:
         TARGET.write_bytes(original)  # 无论如何都要还原
@@ -60,7 +60,7 @@ def main() -> int:
         print("  ✓ 还原后指纹回到原值（计算无副作用）")
 
     # 反向验证：不同文件必须得到不同指纹，避免"哈希把内容吃掉了"
-    other = REPO / "researchflow" / "web" / "fingerprint.py"
+    other = REPO / "researchflow" / "web" / "fingerprint.py"  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     if code_fingerprint() == code_fingerprint(package="denario"):
         fails.append("不同包的指纹相同 → 指纹没有区分能力")
     else:

@@ -279,7 +279,19 @@ def describe(obj) -> str:
     关键：**必须去掉内存地址**。``dataclasses.field`` 和 pydantic 的 ``Field``
     默认参数 repr 里带 ``0x...``，同一进程里两次取都会不同，直接拿来比会
     每次都报一堆假不一致（实测 14 处全是这种,安全网就成了噪声源）。
+
+    另一处坑：``collections.abc`` 的**类型别名**（``X = Callable[[dict], list[dict]]``）
+    是 ``_CallableGenericAlias`` 的实例，而它**算不算 class 随 CPython 版本变**
+    —— ``inspect.isclass`` 在 3.10 上返回 True、在别的版本上返回 False。
+    于是同一个别名会被记成 ``class(Callable)`` 或 ``obj:_CallableGenericAlias``，
+    同一份基线里能同时出现两种写法（实测基线第 24 行与第 367 行就是一例），
+    而 ``check`` 把它们当成"签名变了"报出来 —— 那是在指控代码，
+    实际只是换了台机器。所以别名一律按 ``__name__`` 归一化。
     """
+    # 泛型别名（含 collections.abc / typing 的各类 _*Alias）先拦掉，
+    # 不能让上面那条 isclass 分支的版本差异漏进来。
+    if type(obj).__name__.endswith("Alias") and hasattr(obj, "__name__"):
+        return f"class({obj.__name__})"
     if inspect.isclass(obj):
         return f"class({obj.__name__})"
     if inspect.isbuiltin(obj) or inspect.isfunction(obj) or inspect.ismethod(obj):

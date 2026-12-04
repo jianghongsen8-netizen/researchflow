@@ -277,7 +277,7 @@ python -c "from researchflow.orchestrator.workflows import default_research_work
    既然没有节点依赖 `check_data`，它求值为真或假都不产生跳过。
 
 2. **它连"为假"都做不到。** `_cond_has_data`
-   （`engine.py:266`）实现是：
+   （见 `engine.py::_cond_has_data`）实现是：
 
    ```python
    bool(inputs) or bool(options.get("has_uploads"))
@@ -301,7 +301,7 @@ python -c "from researchflow.orchestrator.workflows import default_research_work
 
 ### 2.3 `needs_code` 为 false 时哪些节点会被跳过：**engineer / analyst / reviewer / writer 全部跳过**
 
-`_cond_needs_code`（`engine.py:257`）读的是
+`_cond_needs_code`（`engine.py:310`）读的是
 `options.allow_code_execution`（即 `ExecutionPolicy` 的开关）。
 
 `needs_code` 为假时的级联（引擎实录）：

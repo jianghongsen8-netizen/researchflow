@@ -35,8 +35,10 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
+
 from denario.core.parsing import robust_json
 
 # --------------------------------------------------------------------------
@@ -68,7 +70,7 @@ class Subtask:
     notes: str = ""
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Subtask":
+    def from_dict(cls, data: dict) -> Subtask:
         bullets = data.get("bullet_points", [])
         if isinstance(bullets, str):
             bullets = [b.strip("-• \t") for b in bullets.splitlines() if b.strip()]
@@ -598,7 +600,7 @@ class PlanningControl:
             self._say(f"          子任务: {step.sub_task}")
 
             # control 智能体在每步开始时记录状态
-            record = self.control_step(plan, index, agent.name)
+            record = self.control_step(plan, index, agent.name)  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
 
             task = self._compose_task(step)
             try:

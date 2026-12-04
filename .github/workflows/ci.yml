@@ -32,9 +32,17 @@ jobs:
       - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          # 只装必装依赖。dev 里的 ruff/mypy 单独一步装，免得它们装不上
-          # 就整个 job 挂掉（这两个包在某些镜像上确实会超时）。
+          # 装的是 requirements.txt / pyproject.toml 里声明的**运行时**依赖。
+          # dev 里的 ruff/mypy 单独一步装，免得它们装不上就整个 job 挂掉
+          # （这两个包在某些镜像上确实会超时）。
+          #
+          # **这里以前漏了 fastapi / uvicorn / python-multipart。**
+          # 后果很隐蔽：researchflow/web/* 与 denario/web/* 导入 fastapi，
+          # 缺了它这些测试在收集阶段就 ImportError，**6 个矩阵 job 全红**，
+          # 而本地因为装着 fastapi 一直是绿的 —— "在我机器上是好的"。
+          # 声明了运行时依赖就必须在 CI 里装上，否则测的不是要交付的东西。
           pip install openai numpy pandas matplotlib scipy pymupdf
+          pip install fastapi uvicorn python-multipart
 
       - name: 跑测试（上游）
         # 用仓库自带的极简测试运行器。它只用标准库，不需要 pytest 也能跑，
@@ -174,7 +182,17 @@ jobs:
         # 为什么值得单独一步：这份表曾经是一次性生成后再没人复核的，
         # 结果 17 个哈希全部过期，还列了一个从未存在于 git 的文件。
         # **过期的核对基准比没有基准更糟** —— 它会让人以为"对上了"。
-        run: python tools/doc_baseline.py
+        #
+        # 注意 _verification_baseline.md 本身**不在本交付子集内**：
+        # 它是内部开发期的核对基准，随交付被有意排除。
+        # 直接跑这一步会以 FileNotFoundError 失败 —— 那不是"产品坏了"，
+        # 而是"要求核对一份没发出去的文件"。所以先判文件在不在。
+        run: |
+          if [ -f docs/_verification_baseline.md ]; then
+            python tools/doc_baseline.py
+          else
+            echo "docs/_verification_baseline.md 不在本交付子集内，跳过核对基准过期检查"
+          fi
 
       - name: 文档文字卫生
         run: python tools/check_docs_style.py

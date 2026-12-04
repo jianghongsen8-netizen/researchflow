@@ -75,7 +75,7 @@ class Files:
     error: Path
 
     @classmethod
-    def create(cls, project_dir: str | Path, module: str) -> "Files":
+    def create(cls, project_dir: str | Path, module: str) -> Files:
         folder = Path(project_dir).resolve()
         input_files = folder / INPUT_FILES
         module_output = folder / MODULE_OUTPUT_DIRS[module]

@@ -26,7 +26,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 START = "__start__"
 END = "__end__"
@@ -115,11 +116,11 @@ class StateGraph:
         self._recursion_limit = 200
 
     # -- 构图 ------------------------------------------------------------
-    def add_node(self, name: str, func: Callable[[dict], dict | None]) -> "StateGraph":
+    def add_node(self, name: str, func: Callable[[dict], dict | None]) -> StateGraph:
         self._nodes[name] = func
         return self
 
-    def add_edge(self, start: str, end: str) -> "StateGraph":
+    def add_edge(self, start: str, end: str) -> StateGraph:
         if start == START:
             self._entry = end
         else:
@@ -128,7 +129,7 @@ class StateGraph:
 
     def add_conditional_edges(
         self, start: str, router: Callable[[dict], str], mapping: dict | None = None
-    ) -> "StateGraph":
+    ) -> StateGraph:
         if mapping:
             raw = router
 
@@ -141,7 +142,7 @@ class StateGraph:
             self._conditional[start] = router
         return self
 
-    def set_entry_point(self, name: str) -> "StateGraph":
+    def set_entry_point(self, name: str) -> StateGraph:
         self._entry = name
         return self
 

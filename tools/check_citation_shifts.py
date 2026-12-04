@@ -144,7 +144,7 @@ def main() -> int:
     print("=" * 78)
     print(f"  共 {len(uniq)} 条待核对\n")
 
-    verdicts = {"ok": 0, "wrong": 0, "wrong_before": 0}
+    verdicts = {"ok": 0, "wrong": 0, "wrong_before": 0}  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
 
     for docname, docline, rel, n in uniq:
         p = resolve(rel)

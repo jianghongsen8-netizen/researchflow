@@ -4,17 +4,19 @@
 """
 
 from __future__ import annotations
+
+import os
+import shutil
+import subprocess
 from pathlib import Path
-from denario.resources.upstream_prompts import RESOURCES_DIR
-from denario.core.paths import repo_path
+
 from denario.core.journal import (
     copy_journal_assets,
     get_preset,
     render_document,
 )
-import os
-import shutil
-import subprocess
+from denario.core.paths import repo_path
+from denario.resources.upstream_prompts import RESOURCES_DIR
 
 
 def _write_temp_latex(state, body: str, preset) -> None:
@@ -114,7 +116,7 @@ def _compile_latex(st, tex_path: Path) -> dict:
             errors="replace",
             env=env,
         )
-    except subprocess.TimeoutExpired as exc:
+    except subprocess.TimeoutExpired:
         st.log_event("latex_timeout", engine=engine, seconds=timeout)
         return {
             "ok": False,

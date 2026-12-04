@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import urllib.request
 
-BASE = "http://127.0.0.1:8770"
+BASE = "http://127.0.0.1:8780"
 
 
 def get(path: str) -> tuple[int, dict, bytes]:
@@ -57,7 +57,7 @@ def main() -> int:
         elif path == "/api/health":
             names = [j["label"] for j in data.get("journals", [])][:3]
 
-        print(f"    含中文的字段:")
+        print("    含中文的字段:")
         for n in names:
             # 中文应当能正常显示；若被双重编码会出现 Ã / æ 之类
             looks_broken = any(c in n for c in "ÃÂæå¡")
@@ -68,8 +68,8 @@ def main() -> int:
 
     # 字节级证据：直接看原始响应里中文的编码
     _, _, raw = get("/api/projects")
-    probe = "潮汐效应".encode("utf-8")
-    print(f"\n  字节级核对:")
+    probe = "潮汐效应".encode()
+    print("\n  字节级核对:")
     print(f"    \"潮汐效应\" 的 UTF-8 字节: {probe.hex()}")
     print(f"    响应里是否出现该字节序列: {probe in raw}")
     if probe not in raw:

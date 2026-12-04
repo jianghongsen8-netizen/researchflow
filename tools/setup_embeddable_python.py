@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import shutil
 import subprocess
-import sys
 import time
 import urllib.request
 import zipfile
@@ -222,7 +221,7 @@ def main() -> int:
         print(f"Python {VERSION}（embeddable）状态")
         print("=" * 68)
         print(f"  目录 {TARGET}：" + ("存在" if TARGET.is_dir() else "不存在"))
-        print(f"  python.exe：" + ("有" if python_exe().is_file() else "没有"))
+        print("  python.exe：" + ("有" if python_exe().is_file() else "没有"))
         print(f"  可用（含 pip）：{'是' if is_ready() else '否'}")
         return 0
     return prepare()

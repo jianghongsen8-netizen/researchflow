@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import sys
@@ -25,7 +24,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from denario.web import dataset  # noqa: E402
-
 
 # --------------------------------------------------------------------------
 # dataset: 探测
@@ -201,9 +199,8 @@ def test_upload_suffix_whitelist_rejects_executables():
 
 def test_file_endpoint_blocks_escape():
     """取文件接口必须把路径限制在项目目录内。"""
-    from fastapi import HTTPException
 
-    from denario.web.app import PROJECTS_DIR, _safe_project
+    from denario.web.app import _safe_project
 
     proj = _safe_project("__escape_probe__")
     proj.mkdir(parents=True, exist_ok=True)
@@ -233,7 +230,7 @@ def test_log_offset_streaming():
 
     with tempfile.TemporaryDirectory() as td:
         log = Path(td) / "web_run.log"
-        log.write_bytes("第一段\n".encode("utf-8"))
+        log.write_bytes("第一段\n".encode())
 
         def read(offset):
             size = log.stat().st_size
@@ -249,7 +246,7 @@ def test_log_offset_streaming():
 
         # 追加
         with log.open("ab") as fh:
-            fh.write("第二段\n".encode("utf-8"))
+            fh.write("第二段\n".encode())
         chunk, off = read(off)
         assert chunk == "第二段\n", f"应只读到新增部分，实际 {chunk!r}"
 
@@ -258,7 +255,7 @@ def test_log_offset_streaming():
         assert chunk == "" and off2 == off
 
         # 日志被重置（截断）后，旧偏移不能导致读到乱码
-        log.write_bytes("重新开始\n".encode("utf-8"))
+        log.write_bytes("重新开始\n".encode())
         chunk, _ = read(off)
         assert chunk == "重新开始\n", f"截断后应从头读，实际 {chunk!r}"
 
@@ -519,7 +516,10 @@ def test_every_journal_yields_a_compilable_document_class():
     否则会产出"生成的 .tex 编不过"，这是用户最难自查的一类失败。
     """
     from denario.core.journal import (
-        ENGINE_BUNDLED_CLASSES, Journal, get_preset, render_document,
+        ENGINE_BUNDLED_CLASSES,
+        Journal,
+        get_preset,
+        render_document,
         resolve_document_class,
     )
 

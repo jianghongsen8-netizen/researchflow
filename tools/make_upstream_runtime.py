@@ -161,9 +161,12 @@ def build() -> int:
                    rf"  # [runtime-copy] 见 _cmbagent_stub.py",
                    t, flags=re.M)
 
-        def _from_sub(m: re.Match) -> str:
+        def _from_sub(m: re.Match, _dots=dots) -> str:
+            # _dots 显式绑定成默认参数：它来自外层循环变量。虽然 re.sub 是在
+            # 同一次迭代里立即回调（取到的就是当次的值，实测输出正确），
+            # 但让闭包依赖"立刻被调用"这个前提太脆，绑定一次到位。
             names = m.group(2).strip()
-            return (f"{m.group(1)}from {dots} import _cmbagent_stub"
+            return (f"{m.group(1)}from {_dots} import _cmbagent_stub"
                     f"  # [runtime-copy] 原为 from cmbagent import {names}\n"
                     f"{m.group(1)}{names.split(',')[0].strip()} = "
                     f"_cmbagent_stub.{names.split(',')[0].strip()}")

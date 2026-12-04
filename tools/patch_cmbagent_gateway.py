@@ -331,7 +331,7 @@ def apply() -> int:
     t = p.read_text(encoding="utf-8")
 
     if MARK in t:
-        print(f"  [补丁1/2 base_url] 已打过，跳过")
+        print("  [补丁1/2 base_url] 已打过，跳过")
     elif ORIG not in t:
         print("  ** 找不到原版 get_model_config 的原文，无法替换")
         print(f"     目标 {p}")
@@ -444,7 +444,7 @@ def check() -> int:
             print("  ** base_url 没注入")
             return 1
 
-        print(f"\n  实测生效的默认模型：")
+        print("\n  实测生效的默认模型：")
         print(f"      default_llm_model       = {cu.default_llm_model}")
         print(f"      default_formatter_model = {cu.default_formatter_model}")
         if model and cu.default_llm_model != model:

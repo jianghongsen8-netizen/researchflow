@@ -165,7 +165,7 @@ def check_js(js: str) -> list[str]:
         i += 1
 
     if stack:
-        problems.append("未闭合的括号：" + ", ".join(f"{o}(第 {l} 行)" for o, l in stack[-8:]))
+        problems.append("未闭合的括号：" + ", ".join(f"{opener}(第 {ln} 行)" for opener, ln in stack[-8:]))
     return problems
 
 
@@ -258,7 +258,7 @@ def _check_page(PAGE: Path) -> bool:
         for p in hc.problems[:8]:
             print("  " + p)
         if hc.stack:
-            print("  未闭合标签: " + ", ".join(f"{t}(第 {l} 行)" for t, l in hc.stack))
+            print("  未闭合标签: " + ", ".join(f"<{tag}>(第 {ln} 行)" for tag, ln in hc.stack))
     else:
         print("  标签配对 ✓")
 

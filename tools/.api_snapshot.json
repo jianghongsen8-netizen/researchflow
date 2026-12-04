@@ -21,7 +21,7 @@
  },
  "denario.core.agent": {
   "AgentStep": "class(AgentStep)",
-  "MessageBuilder": "obj:_CallableGenericAlias",
+  "MessageBuilder": "class(Callable)",
   "emit": "func(message: 'str', *, newline: 'bool' = True, end: 'str | None' = None) -> 'None'"
  },
  "denario.core.agents_util": {

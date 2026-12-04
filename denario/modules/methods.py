@@ -141,7 +141,7 @@ def run_methods(
                 ),
             )
         ]
-        prompt_state = state.as_prompt_state()
+        prompt_state = state.as_prompt_state()  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
         pc = PlanningControl(
             state,
             run_instructions=(

@@ -198,7 +198,7 @@ def cmd_list() -> int:
     for name, (desc, _) in TASKS.items():
         print(f"  {name:<12} {desc}")
     print()
-    print(f"用法: python tools/tasks.py <任务名>")
+    print("用法: python tools/tasks.py <任务名>")
     return 0
 
 

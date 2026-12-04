@@ -254,7 +254,7 @@ def run_literature(
         role="summary",
         label="literature_summary",
     )
-    from denario.core.parsing import extract_latex_block, clean_section
+    from denario.core.parsing import clean_section, extract_latex_block
 
     report = extract_latex_block(summary_text, "SUMMARY")
     report = clean_section(report, "SUMMARY") if report else summary_text

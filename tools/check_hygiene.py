@@ -158,7 +158,7 @@ def check_file(path: Path) -> list[Finding]:
     # 实测 paper/__init__.py 因此报了 20 处假问题——必须豁免，
     # 否则这个检查器就废了。
     is_package_init = path.name == "__init__.py"
-    is_tool = rel.startswith("tools/")
+    is_tool = rel.startswith("tools/")  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
 
     used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
     used |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}

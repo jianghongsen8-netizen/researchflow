@@ -221,7 +221,7 @@ def t_utf8_on_disk():
     st.init(_meta("run-1"))
     st.save_result({"note": "中文必须原样落盘"})
     raw = st.result_path.read_bytes()
-    assert "中文必须原样落盘".encode("utf-8") in raw, (
+    assert "中文必须原样落盘".encode() in raw, (
         "中文被转义了，文件里读不到可读中文"
     )
     assert b"\\u4e2d" not in raw, "出现了 \\u 转义，ensure_ascii 没关"
@@ -495,7 +495,7 @@ def t_resume_no_double_run():
     }
     assert before == after, f"已完成集合变了：{before} → {after}"
     assert before == {"plan", "researcher"}, f"意外：{before}"
-    return f"已完成集合 {{'plan','researcher'}} 在恢复前后一致"
+    return "已完成集合 {'plan','researcher'} 在恢复前后一致"
 
 
 # --- 5. 删除与隔离 ------------------------------------------------------------

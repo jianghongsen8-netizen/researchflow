@@ -62,7 +62,7 @@ def main() -> int:
         "differences."
     )
 
-    print(f"\n  调用 cmbagent.get_keywords(n_keywords=5, kw_type='unesco')")
+    print("\n  调用 cmbagent.get_keywords(n_keywords=5, kw_type='unesco')")
     print(f"  输入 {len(text)} 字符")
     t0 = time.time()
     try:

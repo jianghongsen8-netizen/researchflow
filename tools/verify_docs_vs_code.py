@@ -176,7 +176,7 @@ def main() -> int:
             per_file.setdefault(rel, []).append(ln)
             here = src[ln - 1].strip() if 1 <= ln <= len(src) else None
             where = next(
-                (i for i, l in enumerate(doc_lines, 1) if f"{raw}:{ln}" in l), "?"
+                (i for i, line in enumerate(doc_lines, 1) if f"{raw}:{ln}" in line), "?"
             )
             if here is None:
                 problems += 1

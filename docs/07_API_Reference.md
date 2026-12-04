@@ -424,7 +424,7 @@ RunLimits(max_rounds=200, max_code_failures=3,
 | 字段 | 含义 | 备注 |
 |---|---|---|
 | `max_rounds` | 主循环最大轮次 | 每个批次算一轮（`engine.py:559`） |
-| `max_code_failures` | 代码执行失败累计上限，达到即终止 | 只统计代码失败，不含其他错误（`engine.py:562`） |
+| `max_code_failures` | 代码执行失败累计上限，达到即终止 | 只统计代码失败，不含其他错误（字段定义见 `engine.py:217`） |
 | `max_attempts_per_step` | 单步最大尝试次数 | ⚠️ **定义了但主循环不读取**：`engine.py` 里只在 `:204` 出现一次，没有使用点。实际重试次数取自节点的 `max_retries` |
 | `max_parallel` | 同批最多并行几个节点 | 默认 1（串行），用在 `engine.py:1177` |
 | `approval_timeout` | 人工确认超时秒数，`None` 表示无限等待 | **超时被视为拒绝**，不是通过 |
@@ -471,7 +471,7 @@ Orchestrator(*, registry, context, runtime, limits=None, budget=None, stream_eve
 
 ### 11.5 `TerminationReason` / `resolve_condition`
 
-`TerminationReason` 是 8 类终止原因的状态常量集合（`engine.py:101`）。
+`TerminationReason` 是 8 类终止原因的状态常量集合（`engine.py:102`）。
 `resolve_condition(name, inputs, options) -> bool` 求值条件节点；
 未知条件名抛 `UnknownConditionError`。内置条件名共 5 个，
 定义在 `CONDITIONS`（`engine.py:247`）。

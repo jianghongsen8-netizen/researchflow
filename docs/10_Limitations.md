@@ -86,7 +86,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 事实 | `RunLimits.max_attempts_per_step = 3`（`engine.py:204`）在 `engine.py` 里**只出现这一次**，主循环不读它；实际重试次数来自节点的 `max_retries` |
+| 事实 | `RunLimits.max_attempts_per_step = 3`（`engine.py:219`）在 `engine.py` 里**只出现这一次**，主循环不读它；实际重试次数来自节点的 `max_retries` |
 | 后果 | 改这个字段不会有任何效果——典型的"看着像旋钮其实没接线" |
 | 状态 | **未修复**（要么接线，要么删掉） |
 
@@ -125,7 +125,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 事实 | `denario/core/planning_control.py:601` 的 `record = self.control_step(plan, index, agent.name)`——`record` 之后**再无引用**；循环靠单指针 `index` 推进（`:590-670`） |
+| 事实 | `denario/core/planning_control.py:603` 的 `record = self.control_step(plan, index, agent.name)`——`record` 之后**再无引用**；循环靠单指针 `index` 推进（`:590-670`） |
 | 后果 | "控制智能体动态决定下一个 Agent"这一能力在实现上**并不存在**：控制智能体的输出对执行顺序没有影响 |
 | 状态 | **未修复**（这也正是本层另写编排引擎的理由之一） |
 
@@ -224,7 +224,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 事实 | `researchflow/agents/__init__.py:14` 的表格写 Reviewer 委派给 `denario/modules/review.py::run_review`，但 `reviewer.py` 的 `_handler`（`:262`）**没有 import `run_review`**；实际走的是 `backend.chat(..., role="referee")`（`reviewer.py:335`）+ 本层的程序化检查 |
+| 事实 | `researchflow/agents/__init__.py:14` 的表格写 Reviewer 委派给 `denario/modules/review.py::run_review`，但 `reviewer.py` 的 `_handler`（`:262`）**没有 import `run_review`**；实际走的是 `backend.chat(..., role="referee")`（`reviewer.py:336`）+ 本层的程序化检查 |
 | 后果 | Reviewer **不做** `run_review` 那种"PDF 逐页转 PNG 的多模态评审"。把 Reviewer 说成多模态评审是错的 |
 | 状态 | **未修复**（文档表与实现不符） |
 

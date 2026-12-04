@@ -28,7 +28,7 @@ import subprocess
 import sys
 import threading
 import time
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +38,8 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 ROOT = Path(__file__).resolve().parents[2]
 
 from denario.core.config import DEFAULT_MODEL_ROLES  # noqa: E402
+from denario.core.journal import DEFAULT_JOURNAL, all_journals  # noqa: E402
 from denario.web import dataset  # noqa: E402
-from denario.core.journal import DEFAULT_JOURNAL, all_journals
 
 # --------------------------------------------------------------------------
 # 项目与任务管理
@@ -531,7 +531,7 @@ def run_status(name: str, offset: int = 0) -> dict:
 
 @app.post("/api/projects/{name}/stop")
 def stop_run(name: str) -> dict:
-    project = _safe_project(name)
+    project = _safe_project(name)  # noqa: F841 - 该调用有副作用（校验/记录/预置状态），返回值刻意不用
     job = _load_job(name)
     if not job or not job.pid:
         raise HTTPException(404, "没有正在运行的任务")

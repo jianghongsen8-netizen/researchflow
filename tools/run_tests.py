@@ -93,8 +93,6 @@ def _install_pytest_stub() -> None:
 
 
 _install_pytest_stub()
-import pytest  # noqa: E402  (现在是替身)
-
 
 # --------------------------------------------------------------------------
 # 夹具

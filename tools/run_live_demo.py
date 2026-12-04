@@ -57,10 +57,10 @@ def main() -> int:
     # ---- 1. idea ---------------------------------------------------------
     if args.skip_idea and (project / "input_files" / "idea.md").is_file():
         den.set_idea()
-        print(f"\n########## 1/5 IDEA: 复用已有 idea.md ##########", flush=True)
+        print("\n########## 1/5 IDEA: 复用已有 idea.md ##########", flush=True)
         summary["stages"]["idea"] = {"reused": True}
     else:
-        print(f"\n########## 1/5 IDEA (fast) ##########", flush=True)
+        print("\n########## 1/5 IDEA (fast) ##########", flush=True)
         den.set_data_description(project / "input.md")
         idea = den.get_idea(mode="fast")
         summary["stages"]["idea"] = {
@@ -71,7 +71,7 @@ def main() -> int:
     save()
 
     # ---- 2. methods ------------------------------------------------------
-    print(f"\n########## 2/5 METHODS (fast) ##########", flush=True)
+    print("\n########## 2/5 METHODS (fast) ##########", flush=True)
     t = time.time()
     try:
         methods = den.get_method(mode="fast")
@@ -90,7 +90,7 @@ def main() -> int:
     print(f">>> METHODS OK: {len(methods.methods)} 字符", flush=True)
 
     # ---- 3. analysis -----------------------------------------------------
-    print(f"\n########## 3/5 ANALYSIS (Planning & Control) ##########", flush=True)
+    print("\n########## 3/5 ANALYSIS (Planning & Control) ##########", flush=True)
     t = time.time()
     try:
         results = den.get_results()
@@ -129,7 +129,7 @@ def main() -> int:
         return 2
 
     # ---- 4. paper --------------------------------------------------------
-    print(f"\n########## 4/5 PAPER ##########", flush=True)
+    print("\n########## 4/5 PAPER ##########", flush=True)
     t = time.time()
     try:
         paper = den.get_paper(journal=Journal(args.journal))
@@ -158,7 +158,7 @@ def main() -> int:
     )
 
     # ---- 5. review -------------------------------------------------------
-    print(f"\n########## 5/5 REVIEW ##########", flush=True)
+    print("\n########## 5/5 REVIEW ##########", flush=True)
     t = time.time()
     try:
         review = den.referee(paper_version=args.review_version)

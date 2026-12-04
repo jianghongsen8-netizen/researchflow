@@ -53,7 +53,7 @@ def main() -> int:
             f"  BUILDERS: {sorted(declared)}\n"
             f"  build_all: {sorted(specs)}"
         )
-        return f"、".join(s.agent_id for s in all_specs) + f"（BUILDERS {len(BUILDERS)} 项一致）"
+        return "、".join(s.agent_id for s in all_specs) + f"（BUILDERS {len(BUILDERS)} 项一致）"
 
     check("构建 7 个 AgentSpec", build)
 
@@ -168,11 +168,11 @@ def main() -> int:
     check("注册表登记与 catalog 输出", registry)
 
     # --- 6. 默认模板能通过校验，且 agent_id 都在注册表里 ---
+    from researchflow.core.registry import get_registry as _gr
     from researchflow.orchestrator.workflows import (
         default_research_workflow,
         single_agent_baseline_workflow,
     )
-    from researchflow.core.registry import get_registry as _gr
 
     def template():
         reg = _gr()
@@ -180,7 +180,13 @@ def main() -> int:
             ("default_research_workflow", default_research_workflow()),
             ("single_agent_baseline_workflow", single_agent_baseline_workflow()),
         ):
-            plan.validate()
+            # name 只用于失败时的定位：validate() 的签名是 -> None，
+            # 校验不通过靠**抛异常**而不是返回值，所以这里包一层，
+            # 让异常里带上是哪个模板，否则只知道"有个模板坏了"。
+            try:
+                plan.validate()
+            except Exception as exc:
+                raise AssertionError(f"模板 {name} 校验失败: {exc}") from exc
             ids = [n.agent_id for n in plan.nodes if n.kind == "agent" and n.agent_id]
             reg.validate_agent_ids(ids)
         d = default_research_workflow()
@@ -300,10 +306,9 @@ def main() -> int:
     #     下面那五处（提示里会逐条列出）
     #   * 有人让 engineer 不再执行 → 红，说明 needs_code 那条路由被改坏了
     def known_routing_gap():
+        import dataclasses
         import tempfile
         from pathlib import Path
-
-        import dataclasses
 
         from researchflow.agents import build_all
         from researchflow.agents._base import AgentInput, AgentOutput
@@ -507,7 +512,6 @@ def main() -> int:
         from typing import Any
 
         from researchflow.core.context import TaskContext
-        from researchflow.core.protocol import AgentSpec
         from researchflow.core.runtime import AgentRuntime
         from researchflow.core.safety import ExecutionPolicy
         from researchflow.orchestrator.engine import Budget, Orchestrator, RunLimits

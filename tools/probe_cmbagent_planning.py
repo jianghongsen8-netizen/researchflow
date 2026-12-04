@@ -142,7 +142,7 @@ def main() -> int:
         p.name for p in work.rglob("*")
         if p.is_file() and not any(s in p.parts for s in (".venv", "__pycache__"))
     )
-    print(f"  工作目录产出（前 25 个）:")
+    print("  工作目录产出（前 25 个）:")
     for n in produced[:25]:
         print(f"    {n}")
     print(f"    共 {len(produced)} 个文件")

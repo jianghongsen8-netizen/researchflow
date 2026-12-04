@@ -11,10 +11,9 @@
 from __future__ import annotations
 
 import json
-from typing import Iterator
+from collections.abc import Iterator
 
 from denario.core.backend import BaseBackend, LLMResponse
-
 
 # 供 analysis 模块执行的确定性代码（由 mock engineer 产出）。
 # 只读取真实存在的数据文件，绝不合成数据 —— 与论文 VI A 的建议一致。

@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from denario.core.journal import Journal  # noqa: E402
 from denario.denario import Denario  # noqa: E402
 
+
 def test_rendered_document_supports_cjk():
     r"""渲染出的 .tex 必须能排出中文。
 
@@ -413,8 +414,8 @@ def test_repo_root_is_found_from_any_package_depth():
     # 从几个不同深度的模块出发都能找到
     assert find_repo_root() == ROOT, f"从 denario/core/paths.py 出发找到的是 {find_repo_root()}"
 
-    from denario.modules.paper import latex as latex_mod
     from denario.core import journal as journal_mod
+    from denario.modules.paper import latex as latex_mod
 
     for mod in (latex_mod, journal_mod):
         got = find_repo_root(Path(mod.__file__))
@@ -1377,7 +1378,7 @@ def test_frontmatter_placement_matches_document_class():
     **坑三（通用）**: ``\bibliographystyle`` 在 elsarticle 下必须放前言区。
     本复现已改用地下水期刊（默认 elsarticle），所以 elsarticle 这条是主线。
     """
-    from denario.core.journal import Journal, LatexPreset, get_preset, render_document
+    from denario.core.journal import Journal, LatexPreset, get_preset
     from denario.core.journal import render_document as rd
 
     body = r"\section{Introduction}" + "\nBody."
@@ -1591,8 +1592,8 @@ def test_citation_keys_are_taken_from_real_retrieval():
     实跑结果: 检索 25 篇 → 模型引用 4 个 key → refs.bib 恰好 4 条，
     且正文里的 ``\\citep`` key 与 refs.bib 条目一一对应。
     """
-    from pathlib import Path
     import re
+    from pathlib import Path
 
     paper_dir = Path("examples/demo_oscillator/paper")
     bib = paper_dir / "refs.bib"

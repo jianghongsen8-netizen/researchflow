@@ -4,11 +4,13 @@
 """
 
 from __future__ import annotations
-from denario.modules.paper.prompts import _load_keyword_list
-from denario.resources import upstream_prompts as P
+
+import re
+
 from denario.core.agents_util import call_llm, call_llm_stream, get_block_clean
 from denario.core.parsing import extract_latex_block, robust_json
-import re
+from denario.modules.paper.prompts import _load_keyword_list
+from denario.resources import upstream_prompts as P
 
 
 def _keywords_node(state: dict) -> dict:

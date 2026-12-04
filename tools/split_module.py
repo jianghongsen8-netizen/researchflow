@@ -241,8 +241,8 @@ def split(
         header = [
             f'"""{Path(new_mod).stem}：从 {source} 拆出。',
             "",
-            f"本文件由 tools/split_module.py 按 AST 范围搬迁生成，实现与拆分前逐字一致。",
-            f'"""',
+            "本文件由 tools/split_module.py 按 AST 范围搬迁生成，实现与拆分前逐字一致。",
+            '"""',
             "",
             "from __future__ import annotations",
             "",

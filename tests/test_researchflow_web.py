@@ -24,6 +24,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import tempfile
 import traceback
@@ -49,9 +50,6 @@ def case(title: str, why: str = ""):
 # ---------------------------------------------------------------------------
 # 准备一个与项目目录解耦的测试环境
 # ---------------------------------------------------------------------------
-
-
-import contextlib
 
 
 @contextlib.contextmanager
@@ -326,7 +324,7 @@ def t_unknown_agent_404():
         assert "analyst" in detail or "writer" in detail, (
             f"404 提示里应列出可选 Agent，实得：{detail[:120]}"
         )
-        return f"404 且提示含可选值"
+        return "404 且提示含可选值"
 
 
 @case(

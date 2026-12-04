@@ -4,12 +4,14 @@
 """
 
 from __future__ import annotations
-from denario.resources import upstream_prompts as P
-from pathlib import Path
-from denario.core.agents_util import call_llm
-from denario.core.parsing import extract_latex_block
+
 import json
 import re
+from pathlib import Path
+
+from denario.core.agents_util import call_llm
+from denario.core.parsing import extract_latex_block
+from denario.resources import upstream_prompts as P
 
 
 def _caption_for_image(st, image_b64: str, name: str) -> str:
@@ -82,7 +84,7 @@ def _plots_node(state: dict) -> dict:
     # 在图名恰好出现在文字叙述里时误判为已插入，从而静默丢掉插图。
     def _already_referenced(name: str, text: str) -> bool:
         return (
-            f"includegraphics" in text
+            "includegraphics" in text
             and (name in text or Path(name).stem in text)
         )
 

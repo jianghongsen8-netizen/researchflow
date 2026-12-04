@@ -60,10 +60,11 @@ def main() -> int:
                     print(f"      {sub}")
 
     print()
-    print(f"  网关补丁加载检查：")
+    print("  网关补丁加载检查：")
     try:
-        from denario.gateway import DEFAULT_BASE_URL, resolve_base_url
         import os
+
+        from denario.gateway import DEFAULT_BASE_URL, resolve_base_url
 
         os.environ.setdefault("DENARIO_BASE_URL", DEFAULT_BASE_URL)
         print(f"    resolve_base_url() = {resolve_base_url()}")

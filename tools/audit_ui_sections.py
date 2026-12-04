@@ -195,7 +195,7 @@ def main() -> int:
             print(f"  - {p}")
         return 1
     if skipped:
-        print(f"✓ 静态三项（导航 / 视图函数 / 渲染分支）8 个区全部对齐")
+        print("✓ 静态三项（导航 / 视图函数 / 渲染分支）8 个区全部对齐")
         print(f"  跳过 {len(skipped)} 项接口核对 —— 服务未运行")
         return 1 if require_server else 0
     print("✓ 8 个导航区：导航 / 视图函数 / 渲染分支 / 后端接口 四向对齐")
