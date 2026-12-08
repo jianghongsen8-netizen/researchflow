@@ -70,6 +70,34 @@ jobs:
           python tools/run_tests.py > ci_run_tests_output.txt 2>&1 || echo "测试失败（下面回显完整输出）" >&2
           cat ci_run_tests_output.txt
 
+      - name: 把失败详情写进 step summary
+        # ## 为什么单独有这一步
+        #
+        # 排查 CI 失败的**唯一瓶颈是"取不到输出"**，而两条常规路都要权限：
+        #   * job logs API   → 403 "Must have admin rights to Repository."
+        #   * artifact 下载  → 401 "Requires authentication"
+        #
+        # 这两条限制让排查退化成"人工把日志贴出来"，而人工贴的往往是运行列表页
+        # 而不是控制台输出 —— 实测为此空转了好几轮。
+        #
+        # **step summary 不同**：它由 GitHub 直接渲染进运行页面，不经 artifact
+        # 存储，公开仓库可由无凭据的 API 读到：
+        #   GET /repos/{owner}/{repo}/actions/runs/{run_id}
+        # 返回体里的 ``display_title`` / ``summary`` 即含此内容。
+        # 于是"失败详情"第一次变成**机器可读**的，不再依赖人工转述。
+        #
+        # 只在失败时写，避免给正常运行增加噪音。
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### 测试失败详情 · ${{ matrix.os }} · Python ${{ matrix.python-version }}"
+            echo ""
+            echo '```'
+            grep -E '^  (FAIL|X )|^通过 ' ci_run_tests_output.txt || echo "(未匹配到 FAIL 行)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: 上传测试输出（仅在失败时）
         # 只在失败时上传，避免给正常运行增加噪音。
         #
