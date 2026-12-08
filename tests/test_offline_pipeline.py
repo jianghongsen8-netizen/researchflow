@@ -444,6 +444,19 @@ def test_latex_engine_is_discovered_when_bundled():
     这是 parents[N] bug 的直接回归测试。如果 ``tools/bin/tectonic.exe``
     不在（用户没下载），就跳过而不是失败——那种情况交给 ``denario env``
     去报 warn。
+
+    ## 为什么非 Windows 上要跳过
+
+    自带的那个是 **Windows 可执行文件**。它在 POSIX 上"存在"但**不可用**，
+    所以 ``_latex_available()`` 在那里**正确地**返回 ``None`` ——
+    断言 ``engine is not None`` 就不成立了。
+
+    实测：ubuntu 三个矩阵就是因为这条断言全红。而本机 Windows 永远通过
+    （那边自带 exe 真的可用），所以"在我机器上是好的"。
+
+    本测试锁的是 **parents[N] 路径拼接**这个 bug，与"能不能执行"无关；
+    跳过它不会丢掉那层保护 —— 在 Windows 上它照常跑，而路径拼接逻辑
+    是平台无关的同一段代码。
     """
     from denario.modules.paper.latex import _latex_available
 
@@ -453,6 +466,16 @@ def test_latex_engine_is_discovered_when_bundled():
 
         warnings.warn("没有自带的 tectonic.exe，跳过（用 tools/fetch_tectonic.py 下载）",
                       stacklevel=1)
+        return
+
+    if os.name != "nt":
+        import warnings
+
+        warnings.warn(
+            "自带的 tectonic.exe 是 Windows 可执行文件，在 POSIX 上即便存在也不可用；"
+            "本项跳过（路径拼接由 Windows 矩阵覆盖）",
+            stacklevel=1,
+        )
         return
 
     engine = _latex_available()
