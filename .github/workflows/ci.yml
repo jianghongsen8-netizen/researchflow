@@ -21,6 +21,29 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12"]
 
+    # 整个 job 统一用 UTF-8 的 stdio。
+    #
+    # ## 为什么必须显式设（Windows 三个矩阵长期全红的真因）
+    #
+    # Python 在 Windows 上默认用**系统 ANSI 代码页**编码 stdout。
+    # GitHub 的 ``windows-latest`` runner 是英文镜像，该代码页是 **cp1252**，
+    # 编不了中文；而本仓库的测试与工具**大量打印中文**
+    # （如 ``[OK] 返工定位：verdict 指明 engineer 时…``）。
+    # 于是 ``python tests/test_researchflow_orchestrator.py`` 在打印结果时
+    # 直接抛 ``UnicodeEncodeError`` 并以非零码退出 —— 看起来像"测试失败"，
+    # 其实一条断言都没跑。
+    #
+    # 这也解释了平台差异：ubuntu runner 默认就是 UTF-8，所以同样的代码
+    # 在 ubuntu 三个矩阵全绿、在 windows 三个矩阵全红。
+    #
+    # 另注：开发机若是中文 Windows，ANSI 代码页是 GBK，**能**编中文，
+    # 所以本机复现不出来 —— "在我机器上是好的"这类问题的又一例。
+    #
+    # 下面 ``打印编码探测`` 那一步会把这个推断变成可读的实测数据，
+    # 而不是让后人只看到一句"在 CI 里设了 utf-8，原因不明"。
+    env:
+      PYTHONIOENCODING: utf-8
+
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +51,19 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+
+      # 必须在 env 之后、且在修好之前的位置上跑：用来把上面的推断**证成事实**。
+      #
+      # 下面用 ``encoding="utf-8"`` 读，是为了让这一步在 Windows 上也能读
+      # 到中文进程的输出 —— 否则探测脚本自己会先崩，什么也报不出来。
+      - name: 打印编码探测（stdout/stderr 的实际编码）
+        shell: python
+        run: |
+          import locale, sys
+          print("PYTHONIOENCODING =", __import__("os").environ.get("PYTHONIOENCODING"))
+          print("preferred encoding =", locale.getpreferredencoding(False))
+          print("sys.stdout.encoding =", sys.stdout.encoding)
+          print("sys.stderr.encoding =", sys.stderr.encoding)
 
       - name: 安装依赖
         run: |
@@ -65,9 +101,17 @@ jobs:
         #
         # 原来的写法是单行 ``run: python tools/run_tests.py``，两种 shell 都兼容，
         # 所以那时没暴露这个问题。改成多行 bash 脚本之后就必须显式声明 shell。
+        #
+        # ## 不要在这里加 ``|| echo ...``
+        #
+        # 先前写成 ``... || echo "测试失败" >&2``，本意是"失败时也把输出回显出来"，
+        # 实际把**退出码覆盖成了 0**：于是 ``跑测试（上游）`` 永远显示成功，
+        # 而真正失败的步骤（下一个 ``跑测试（编排器）``）看起来像是上游挂了 ——
+        # 排查时被这个假象带偏了好几轮。
+        # 现在照直让失败传播，是哪一步挂的就显示哪一步。
         shell: bash
         run: |
-          python tools/run_tests.py > ci_run_tests_output.txt 2>&1 || echo "测试失败（下面回显完整输出）" >&2
+          python tools/run_tests.py > ci_run_tests_output.txt 2>&1
           cat ci_run_tests_output.txt
 
       - name: 把失败详情写进 step summary
