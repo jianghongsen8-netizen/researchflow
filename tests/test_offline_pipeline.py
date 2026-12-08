@@ -54,8 +54,20 @@ def test_cjk_actually_renders_in_compiled_pdf(tmp_path):
             engine = found
             break
     if engine is None:
+        # 仓库自带的那个是 **Windows 可执行文件**（``.exe``），只能在 Windows 上跑。
+        #
+        # 不加这道判断的后果（实测）：ubuntu CI 上 ``shutil.which`` 找不到
+        # 系统引擎，于是回落到这个 ``.exe``，``subprocess.run`` 直接抛
+        #   PermissionError: [Errno 13] Permission denied: .../tectonic.exe
+        # —— 三个 ubuntu 矩阵长期失败，看起来像"中文没渲染出来"，
+        # 其实引擎根本没被启动过。即使补上 +x 位也没用：PE 文件在 Linux 上
+        # 本来就执行不了（那需要 wine）。
+        #
+        # 所以非 Windows 且系统没有引擎时，**如实判定为"本机没有可用引擎"**，
+        # 让下面那段 ``engine is None`` 的既有逻辑去跳过并给出告警，
+        # 而不是在这里失败。
         bundled = ROOT / "tools" / "bin" / "tectonic.exe"
-        engine = str(bundled) if bundled.is_file() else None
+        engine = str(bundled) if os.name == "nt" and bundled.is_file() else None
     try:
         import fitz  # noqa: F401
     except ImportError:

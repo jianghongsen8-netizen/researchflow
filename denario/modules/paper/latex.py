@@ -69,6 +69,15 @@ def _latex_available() -> str | None:
     # denario/modules/paper.py 拆出来之后深了一层，parents[2] 就指到了
     # denario/ 而不是仓库根，于是这里的查找静默失败（找不到自带引擎），
     # 而所有测试都没抓到。向上找 pyproject.toml 就不会再有这个问题。
+    #
+    # **只在 Windows 上认它**：这个自带的是 ``tectonic.exe``，是 Windows
+    # 可执行文件。不加这道判断的话，Linux/macOS 上"系统没装引擎"会被
+    # 误判成"有引擎"——返回一个执行不了的路径，随后 ``subprocess.run``
+    # 抛 ``PermissionError: [Errno 13]``。那比"报告没有引擎"更糟：
+    # 调用方拿不到 ``latex_unavailable`` 事件，只会拿到一个含糊的崩溃。
+    # 即使补上 +x 位也没用，PE 文件在 POSIX 上本来就执行不了（需要 wine）。
+    if os.name != "nt":
+        return None
     bundled = repo_path("tools", "bin", "tectonic.exe")
     if bundled is not None and bundled.is_file():
         return str(bundled)

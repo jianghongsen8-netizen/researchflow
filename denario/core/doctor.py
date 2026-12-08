@@ -161,15 +161,31 @@ def check_latex_engine() -> Check:
     except Exception as exc:  # noqa: BLE001
         return Check("LaTeX 引擎", "warn", f"无法探测: {exc}", "")
 
+    bundled = ROOT / "tools" / "bin" / "tectonic.exe"
     engine = _latex_available()
     if engine:
         name = Path(str(engine)).name
-        bundled = ROOT / "tools" / "bin" / "tectonic.exe"
         where = "仓库自带" if Path(str(engine)) == bundled else "系统 PATH"
         return Check("LaTeX 引擎", "ok", f"{name}（{where}）@ {engine}")
 
-    fix = ("python tools/fetch_tectonic.py" if not bundled.is_file()
-           else f"自带引擎在 {bundled} 但 _latex_available() 没找到它")
+    # 走到这里说明没找到可用引擎。
+    #
+    # ``bundled`` 必须在上面**先赋值**：早先它只在 ``if engine:`` 分支里定义，
+    # 而下面又要用它 —— 一旦真的没有引擎（这正是本分支的前提），
+    # 就会抛 ``UnboundLocalError``。以前之所以没暴露，是因为
+    # ``_latex_available()`` 在 POSIX 上也会把自带的 Windows ``.exe``
+    # 当成可用引擎返回，于是永远走不到这里。
+    if os.name != "nt" and bundled.is_file():
+        # 自带的是 Windows 可执行文件：在 POSIX 上**存在 ≠ 可用**。
+        # 若这里只说"没找到引擎"，会让在 Linux 上看到本仓库的人以为
+        # 文件缺失而反复去装 —— 要把真实原因说出来。
+        fix = (
+            f"仓库自带的 {bundled.name} 是 Windows 可执行文件，在当前平台无法运行；"
+            "装一个本机引擎即可（brew install tectonic / apt install texlive-xetex）"
+        )
+    else:
+        fix = ("python tools/fetch_tectonic.py" if not bundled.is_file()
+               else f"自带引擎在 {bundled} 但 _latex_available() 没找到它")
     return Check(
         "LaTeX 引擎", "warn",
         "没找到 tectonic / xelatex / pdflatex / latexmk",
