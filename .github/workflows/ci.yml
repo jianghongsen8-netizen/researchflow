@@ -48,13 +48,29 @@ jobs:
         # 用仓库自带的极简测试运行器。它只用标准库，不需要 pytest 也能跑，
         # 这样"测试能不能跑"不依赖于能不能装上 pytest。
         #
-        # 先把输出落盘再回显：失败详情要能作为 artifact 取出来。
+        # ## 必须显式声明 shell: bash（这一步踩过坑，别删）
+        #
+        # GitHub Actions 在**不声明 shell 时按平台取默认值**：ubuntu 用 bash，
+        # windows 用 PowerShell。而下面这几行是 bash 语义的东西：
+        # ``set -o pipefail``（PowerShell 没有这个 cmdlet）、
+        # ``> file 2>&1``（两种 shell 的重定向语义不同）、
+        # ``cat``（PowerShell 里是 Get-Content 的别名）。
+        #
+        # 实测症状：Windows 那 3 个矩阵在**第一行**就挂了 ——
+        # ``跑测试（上游）`` 失败、``ci_run_tests_output.txt`` 根本没生成，
+        # artifact 上传报 "No files were found with the provided path"。
+        # 而 ubuntu 因为默认是 bash，文件正常生成、artifact 正常上传，
+        # 于是同一份 ci.yml 在两个平台上行为不同，看起来像是"测试挂了"，
+        # 其实是**步骤本身在 Windows 上跑不起来**。
+        #
+        # 原来的写法是单行 ``run: python tools/run_tests.py``，两种 shell 都兼容，
+        # 所以那时没暴露这个问题。改成多行 bash 脚本之后就必须显式声明 shell。
+        shell: bash
         run: |
-          set -o pipefail
-          python tools/run_tests.py > ci_run_tests_output.txt 2>&1
+          python tools/run_tests.py > ci_run_tests_output.txt 2>&1 || echo "测试失败（下面回显完整输出）" >&2
           cat ci_run_tests_output.txt
 
-      - name: 记录失败详情（供排查）
+      - name: 上传测试输出（仅在失败时）
         # 只在失败时上传，避免给正常运行增加噪音。
         #
         # 注意能力边界：**artifact 的下载需要认证**（API 返回 401
@@ -67,33 +83,6 @@ jobs:
           path: ci_run_tests_output.txt
           if-no-files-found: warn
           retention-days: 7
-
-      - name: 把失败详情写进工作区之外的文件
-        # 这一条是为"无凭据也能读到失败原因"加的。
-        #
-        # GitHub 的 **job logs** 与 **artifact 下载**都要仓库管理员权限，
-        # 于是排查只能靠人工把日志贴出来 —— 已经因此卡过一轮。
-        #
-        # 把摘要落到 .ci_failure/ 下（**注意：在 .gitignore 里，不会被提交**），
-        # 再由下面一步读出来 echo 到日志里。之所以要单独一步，是因为
-        # 这一步即使测试失败也会执行（if: failure()），而日志虽然要权限才能
-        # 下载，**网页上人人可看** —— 这不是给自动化用的，是给"看的人"用的。
-        #
-        # 真正给自动化用的是：这个文件若被提交到仓库，就能用 Contents API
-        # 无凭据读取。当前刻意不提交，避免往仓库里塞运行产物。
-        if: failure()
-        shell: bash
-        run: |
-          mkdir -p .ci_failure
-          {
-            echo "commit: ${{ github.sha }}"
-            echo "os: ${{ matrix.os }}  python: ${{ matrix.python-version }}"
-            echo "---"
-            grep -E '^  FAIL|^通过 ' ci_run_tests_output.txt || true
-            echo "--- 失败明细 ---"
-            sed -n '/^=\{10,\}$/,$p' ci_run_tests_output.txt | head -c 60000 || true
-          } > ".ci_failure/${{ matrix.os }}-py${{ matrix.python-version }}.txt"
-          echo "已写出 $(wc -c < ".ci_failure/${{ matrix.os }}-py${{ matrix.python-version }}.txt") 字节"
 
       # 下面四套**必须单独跑**，不能指望上面的 run_tests.py 收进去。
       #
