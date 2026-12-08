@@ -15,11 +15,6 @@ jobs:
   test:
     name: 测试（Python ${{ matrix.python-version }} / ${{ matrix.os }}）
     runs-on: ${{ matrix.os }}
-    # 只为下面 ``把失败详情写进 check-run`` 那一步：默认 token 对本仓库
-    # 通常是只读，不加这一条会推不上去。
-    permissions:
-      contents: read
-      checks: write
     strategy:
       fail-fast: false
       matrix:
@@ -137,40 +132,27 @@ jobs:
           python tools/run_tests.py > ci_run_tests_output.txt 2>&1
           cat ci_run_tests_output.txt
 
-      - name: 把失败详情写进 step summary
-        # ## 为什么单独有这一步
-        #
-        # 排查 CI 失败的**唯一瓶颈是"取不到输出"**，而两条常规路都要权限：
-        #   * job logs API   → 403 "Must have admin rights to Repository."
-        #   * artifact 下载  → 401 "Requires authentication"
-        #
-        # 这两条限制让排查退化成"人工把日志贴出来"，而人工贴的往往是运行列表页
-        # 而不是控制台输出 —— 实测为此空转了好几轮。
-        #
-        # **step summary 不同**：它由 GitHub 直接渲染进运行页面，不经 artifact
-        # 存储，公开仓库可由无凭据的 API 读到：
-        #   GET /repos/{owner}/{repo}/actions/runs/{run_id}
-        # 返回体里的 ``display_title`` / ``summary`` 即含此内容。
-        # 于是"失败详情"第一次变成**机器可读**的，不再依赖人工转述。
-        #
-        # 只在失败时写，避免给正常运行增加噪音。
-        if: failure()
-        shell: bash
-        run: |
-          {
-            echo "### 测试失败详情 · ${{ matrix.os }} · Python ${{ matrix.python-version }}"
-            echo ""
-            echo '```'
-            grep -E '^  (FAIL|X )|^通过 ' ci_run_tests_output.txt || echo "(未匹配到 FAIL 行)"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: 上传测试输出（仅在失败时）
         # 只在失败时上传，避免给正常运行增加噪音。
         #
-        # 注意能力边界：**artifact 的下载需要认证**（API 返回 401
-        # "Requires authentication"），公开仓库也不例外。所以它只方便
-        # 在网页上点开，不能在无凭据的自动化里取用。
+        # ## 这一条的能力边界（都实测过，别重复踩）
+        #
+        # 排查 CI 失败原本卡在"取不到输出"。三条路各自的结论：
+        #
+        #   * **job logs API**  → 403 "Must have admin rights to Repository."
+        #     拉不到。网页上人人可看，但要人工把日志贴出来 ——
+        #     而人工贴的往往是运行列表页、annotations 页，不是控制台输出。
+        #   * **artifact 下载** → 401 "Requires authentication"，公开仓库也一样。
+        #     所以它只方便**在网页上点开**（Artifacts 一栏里点下载），
+        #     不能在没有凭据的自动化里取用。**留着它就是为了这个方便**。
+        #   * **step summary**  → 不进入任何 API 返回体（实测 output.summary 为空），
+        #     也不可编程读取，已撤掉。
+        #   * **check-run 的 output.summary** → 这条**可以**由无凭据的
+        #     ``GET /repos/{owner}/{repo}/commits/{ref}/check-runs`` 读到，
+        #     是自动化取失败详情唯一可行的路（曾用它在两轮内定位到
+        #     "自带 tectonic.exe 在 POSIX 上跑不了"）。现在 CI 已全绿，
+        #     不再需要每个失败都多挂一条诊断 check，故撤掉；
+        #     若将来又出现"看不到输出"的困境，照这段描述重建即可。
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -178,46 +160,6 @@ jobs:
           path: ci_run_tests_output.txt
           if-no-files-found: warn
           retention-days: 7
-
-      - name: 把失败详情写进 check-run（无凭据也能读）
-        # ## 为什么需要这一步
-        #
-        # 排查 CI 失败的唯一瓶颈是**取不到输出**，三条常规路都被权限挡住：
-        #   * job logs API   → 403 "Must have admin rights to Repository."
-        #   * artifact 下载  → 401 "Requires authentication"
-        #   * step summary   → 不进入任何 API 返回体（实测 output.summary 为空）
-        #
-        # 而 **check-run 的 ``output.summary``** 不同：公开仓库由无凭据的
-        #   GET /repos/{owner}/{repo}/commits/{ref}/check-runs
-        # 就能读到，且单条上限 65535 字符 —— 放失败清单绰绰有余。
-        # 于是"失败详情"第一次是**机器可读**的，不必再靠人工贴日志。
-        #
-        # 摘要写成 check-run 的 ``name`` 里也留一份：有些工具只读 name。
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            let detail = '(未找到输出文件)';
-            try {
-              detail = fs.readFileSync('ci_run_tests_output.txt', 'utf8');
-            } catch (e) {
-              detail = '(读取失败: ' + e.message + ')';
-            }
-            // 只留失败行与末尾统计，避免整份输出撑爆 65535 上限
-            const lines = detail.split('\n');
-            const picked = lines.filter(l => /^  (FAIL|X )|^通过 |^  Error|^Traceback|^AssertionError|^[A-Za-z]*Error/.test(l));
-            const head = 'os=' + '${{ matrix.os }}' + ' py=' + '${{ matrix.python-version }}';
-            const body = (head + '\n' + (picked.length ? picked.join('\n') : detail.slice(-8000))).slice(0, 65000);
-            await github.rest.checks.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              name: '失败详情·' + '${{ matrix.os }}' + '·py' + '${{ matrix.python-version }}',
-              head_sha: context.sha,
-              status: 'completed',
-              conclusion: 'neutral',
-              output: { title: head, summary: body.slice(0, 65000) },
-            });
 
       # 下面四套**必须单独跑**，不能指望上面的 run_tests.py 收进去。
       #
